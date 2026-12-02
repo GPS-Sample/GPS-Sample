@@ -826,8 +826,8 @@ class PerformCollectionFragment : Fragment(),
                 }
                 else if (selection == resources.getString(R.string.file_system)) {
                     val items = ArrayList<String>()
-                    items.add( "Configuration Files" )
-                    items.add( "Image Files" )
+                    items.add( resources.getString(R.string.configuration_files) )
+                    items.add( resources.getString(R.string.image_files) )
                     composableCheckboxDialogHost.show(
                         title = resources.getString(R.string.select_the_file_types_to_export),
                         items = items,
@@ -1297,7 +1297,7 @@ class PerformCollectionFragment : Fragment(),
                                 {
                                     composableConfirmationDialogHost.show(
                                         title = resources.getString(R.string.please_confirm),
-                                        message = "Is this a valid Household?",
+                                        message = resources.getString(R.string.is_valid_hh),
                                         leftButtonText = resources.getString(R.string.no),
                                         rightButtonText = resources.getString(R.string.yes),
                                         cancelable = true,
@@ -1334,7 +1334,7 @@ class PerformCollectionFragment : Fragment(),
                                                 ) { selections ->
                                                     if (selections.isEmpty())
                                                     {
-                                                        Toast.makeText(requireActivity().applicationContext,  "You must select why it is invalid", Toast.LENGTH_SHORT).show()
+                                                        Toast.makeText(requireActivity().applicationContext,  requireActivity().applicationContext.resources.getString(R.string.why_invalid), Toast.LENGTH_SHORT).show()
                                                     }
                                                     else
                                                     {

@@ -185,7 +185,6 @@ class AddHouseholdFragment : Fragment()
 
         if (!this::enumerationItem.isInitialized)
         {
-            Toast.makeText(requireActivity().applicationContext, "Oops! Double tap detected.", Toast.LENGTH_SHORT).show()
             findNavController().popBackStack()
         }
 
@@ -594,7 +593,7 @@ class AddHouseholdFragment : Fragment()
                                 if (numberValue < minVal) {
                                     Toast.makeText(
                                         requireContext().applicationContext,
-                                        "${field.name}: " + "The minimum allowed value is" + " ${minVal}",
+                                        "${field.name}: " + resources.getString(R.string.min_allowed_value) + " ${minVal}",
                                         Toast.LENGTH_LONG
                                     ).show()
                                     return@setOnClickListener
@@ -605,7 +604,7 @@ class AddHouseholdFragment : Fragment()
                                 if (numberValue > maxVal) {
                                     Toast.makeText(
                                         requireContext().applicationContext,
-                                        "${field.name}: " + "The maximum allowed value is" + " (${maxVal})",
+                                        "${field.name}: " + resources.getString(R.string.max_allowed_value) + " (${maxVal})",
                                         Toast.LENGTH_LONG
                                     ).show()
                                     return@setOnClickListener
@@ -644,7 +643,7 @@ class AddHouseholdFragment : Fragment()
         {
             if (config.subaddressIsrequired && binding.subaddressEditText.text.toString().isEmpty())
             {
-                Toast.makeText(requireActivity().applicationContext, "Subaddress is required", Toast.LENGTH_SHORT).show()
+                Toast.makeText(requireActivity().applicationContext, resources.getString(R.string.subaddress_is_required), Toast.LENGTH_SHORT).show()
                 return
             }
 

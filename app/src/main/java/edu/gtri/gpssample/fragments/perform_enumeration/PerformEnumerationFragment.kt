@@ -641,8 +641,8 @@ class PerformEnumerationFragment : Fragment(),
                 }
                 else if (selection == resources.getString(R.string.file_system)) {
                     val items = ArrayList<String>()
-                    items.add( "Configuration Files" )
-                    items.add( "Image Files" )
+                    items.add( resources.getString(R.string.configuration_files) )
+                    items.add( resources.getString(R.string.image_files) )
 
                     composableCheckboxDialogHost.show(
                         title = resources.getString(R.string.select_the_file_types_to_export),

@@ -450,7 +450,7 @@ class CreateSampleFragment : Fragment()
             {
                 composableInputDialogHost.show(
                     title = null,
-                    description = "Enter the sample weight", //resources.getString(R.string.enter_sample_weight),
+                    description = resources.getString(R.string.enter_the_sample_weight),
                     text = "",
                     keyboardType = KeyboardType.Number,
                     onResult = { text ->

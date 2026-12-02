@@ -568,6 +568,14 @@
     <string name="skip_reasons">"Skip Reasons"</string>
     <string name="launching_odk_collect_application">"Launching Survey Application..."</string>
     <string name="collection_app_hint">"Select the collection app that will be used for the survey."</string>
+    <string name="min_allowed_date">The minimum allowed date is</string>
+    <string name="max_allowed_date">The maximum allowed date is</string>
+    <string name="min_allowed_value">The minimum allowed value is</string>
+    <string name="max_allowed_value">The maximum allowed value is</string>
+    <string name="why_invalid">You must select why it is invalid</string>
+    <string name="is_valid_hh">Is this a valid Household?</string>
+    <string name="enter_the_sample_weight">Enter the sample weight</string>
+    <string name="select_location_name">Select the location name</string>
 
     <string-array name="collection_apps">
         <item>"ODK Collect"</item>

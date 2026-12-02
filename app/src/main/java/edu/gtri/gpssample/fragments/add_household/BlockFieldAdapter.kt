@@ -177,12 +177,12 @@ class BlockFieldAdapter(
                                         if (field.minimum != null && date.time < field.minimum!!)
                                         {
                                             val minDate = DateUtils.dateString( Date(field.minimum!!.toLong()), config.dateFormat )
-                                            Toast.makeText(context!!.applicationContext, "The minimum allowed date is ${minDate}", Toast.LENGTH_LONG).show()
+                                            Toast.makeText(context!!.applicationContext, "${context!!.applicationContext.resources.getString(R.string.min_allowed_date)} ${minDate}", Toast.LENGTH_LONG).show()
                                         }
                                         else if (field.maximum != null && date.time > field.maximum!!)
                                         {
                                             val maxDate = DateUtils.dateString( Date(field.maximum!!.toLong()), config.dateFormat )
-                                            Toast.makeText(context!!.applicationContext, "The minimum allowed date is ${maxDate}", Toast.LENGTH_LONG).show()
+                                            Toast.makeText(context!!.applicationContext, "${context!!.applicationContext.resources.getString(R.string.max_allowed_date)} ${maxDate}", Toast.LENGTH_LONG).show()
                                         }
                                         else
                                         {

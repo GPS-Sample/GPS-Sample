@@ -1071,7 +1071,7 @@ class CreateOsmEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapMa
                                             }
                                             else
                                             {
-                                                composableDropdownDialogHost.show(title = "Select the location name", items) { selection ->
+                                                composableDropdownDialogHost.show(title = resources.getString(R.string.select_location_name), items) { selection ->
                                                     propertySelections.clear()
                                                     propertySelections.add( selection )
                                                     processGeoJson( json, true,"" )
