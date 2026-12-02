@@ -185,7 +185,7 @@ class ConfigurationFragment : Fragment(), View.OnTouchListener
 
             composableSelectionDialogHost.show(
                 title = resources.getString(R.string.export_configuration),
-                message = "Select the destination role",
+                message = resources.getString(R.string.select_destination_role),
                 items = listOf(admin, enumerator),
             ) { selection ->
                 if (selection == enumerator)

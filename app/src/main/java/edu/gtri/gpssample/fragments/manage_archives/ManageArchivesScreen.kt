@@ -66,7 +66,7 @@ fun ManageArchivesScreen(
             .background(MaterialTheme.colorScheme.background)
     ) {
         Text(
-            text = "Archives",
+            text = stringResource(R.string.archives),
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground,
@@ -143,6 +143,10 @@ fun ManageArchivesScreen(
         }
     }
 
+    val restoreText = stringResource(R.string.restore)
+    val deleteText = stringResource(R.string.delete)
+    val cancelText = stringResource(R.string.cancel)
+
     // Restore / Delete selection dialog
     if (showSelectionDialog)
     {
@@ -150,10 +154,10 @@ fun ManageArchivesScreen(
 
             ComposableSelectionDialog(
                 title = config.name,
-                message = "What would you like to do with this configuration?",
+                message = stringResource(R.string.archive_options),
                 items = listOf(
-                    "Restore",
-                    "Delete"
+                    restoreText,
+                    deleteText
                 ),
                 cancelable = true,
                 onResult = { result ->
@@ -162,12 +166,12 @@ fun ManageArchivesScreen(
 
                     when (result) {
 
-                        "Restore" -> {
+                        restoreText -> {
                             selectedConfig = null
                             onRestore(config)
                         }
 
-                        "Delete" -> {
+                        deleteText -> {
                             showDeleteConfirmation = true
                         }
                     }
@@ -182,10 +186,10 @@ fun ManageArchivesScreen(
         selectedConfig?.let { config ->
 
             ComposableConfirmationDialog(
-                title = "Delete Configuration",
-                message = "Are you sure you want to delete ${config.name}?",
-                leftButtonText = "Cancel",
-                rightButtonText = "Delete",
+                title = stringResource(R.string.delete_config),
+                message = stringResource(R.string.delete_configuration_message),
+                leftButtonText = cancelText,
+                rightButtonText = deleteText,
                 cancelable = true,
                 destructive = true,
                 onResult = { result ->
@@ -194,13 +198,13 @@ fun ManageArchivesScreen(
 
                     when (result) {
 
-                        "Delete" -> {
+                        deleteText -> {
                             selectedConfig = null
                             showBusyIndicatorDialog = true
                             onDelete(config)
                         }
 
-                        "Cancel" -> {
+                        cancelText -> {
                             selectedConfig = null
                         }
                     }
@@ -211,6 +215,6 @@ fun ManageArchivesScreen(
 
     if (showBusyIndicatorDialog)
     {
-        ComposableBusyIndicatorDialog( "Deleting Configuration...", "", null )
+        ComposableBusyIndicatorDialog( stringResource(R.string.deleting_configuration), "", null )
     }
 }
