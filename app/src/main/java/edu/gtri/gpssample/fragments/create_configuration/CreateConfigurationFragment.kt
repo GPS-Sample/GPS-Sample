@@ -8,9 +8,13 @@
 package edu.gtri.gpssample.fragments.create_configuration
 
 import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.text.Editable
 import android.text.InputType
+import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
@@ -18,6 +22,9 @@ import android.view.ViewGroup
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Toast
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
@@ -34,6 +41,7 @@ import edu.gtri.gpssample.constants.*
 import edu.gtri.gpssample.database.DAO
 import edu.gtri.gpssample.database.models.Study
 import edu.gtri.gpssample.databinding.FragmentCreateConfigurationBinding
+import edu.gtri.gpssample.guided_setup.GuidedSetupCard
 import edu.gtri.gpssample.managers.MapManager
 import edu.gtri.gpssample.ui.compose.ComposableNotificationDialogHost
 import edu.gtri.gpssample.viewmodels.ConfigurationViewModel
@@ -42,14 +50,32 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.osmdroid.views.MapView
 import java.util.UUID
+import android.graphics.Rect
+import android.view.Gravity
+import android.widget.FrameLayout
+import android.view.ViewTreeObserver
+import android.view.inputmethod.InputMethodManager
+import androidx.collection.emptyLongSet
 
 class CreateConfigurationFragment : Fragment(), View.OnTouchListener
 {
     private var _binding: FragmentCreateConfigurationBinding? = null
     private val binding get() = _binding!!
+    private var wizardMode = false
     private lateinit var sharedViewModel : ConfigurationViewModel
     private lateinit var manageStudiesAdapter: ManageStudiesAdapter
     private lateinit var composableNotificationDialogHost: ComposableNotificationDialogHost
+
+    private var guidanceStep by mutableStateOf(0)
+    private var guidanceVisible by mutableStateOf(true)
+    private var nameTextWatcher: TextWatcher? = null
+    private var passwordTextWatcher: TextWatcher? = null
+    private val configurationGuidanceSteps = 3
+
+    private val guidanceTargetRect = Rect()
+
+    private val guidanceCardGap = 12
+    private val guidanceScreenMargin = 12
 
     override fun onCreate(savedInstanceState: Bundle?)
     {
@@ -85,6 +111,21 @@ class CreateConfigurationFragment : Fragment(), View.OnTouchListener
 
         binding.dialogComposeView.setContent {
             composableNotificationDialogHost.Content()
+        }
+
+        wizardMode = arguments?.getBoolean(Keys.kWizardMode.value, false) ?: false
+
+        if (wizardMode) {
+            val screenHeight = resources.displayMetrics.heightPixels
+            binding.guidanceScrollSpacer.layoutParams = binding.guidanceScrollSpacer.layoutParams.apply {
+                height = screenHeight
+            }
+        }
+        else
+        {
+            binding.guidanceScrollSpacer.layoutParams = binding.guidanceScrollSpacer.layoutParams.apply {
+                height = 0
+            }
         }
 
         binding.minGpsPrecisionEditText.setInputType(InputType.TYPE_CLASS_NUMBER)
@@ -264,6 +305,11 @@ class CreateConfigurationFragment : Fragment(), View.OnTouchListener
         binding.studiesRecycler.itemAnimator = DefaultItemAnimator()
         binding.studiesRecycler.adapter = manageStudiesAdapter
         binding.studiesRecycler.layoutManager = LinearLayoutManager(activity )
+
+        if (wizardMode)
+        {
+            setupConfigurationGuidance()
+        }
     }
 
     override fun onResume()
@@ -281,7 +327,8 @@ class CreateConfigurationFragment : Fragment(), View.OnTouchListener
         findNavController().navigate(R.id.action_navigate_to_CreateStudyFragment)
     }
 
-    override fun onTouch(view: View?, motionEvent: MotionEvent?): Boolean {
+    override fun onTouch(view: View?, motionEvent: MotionEvent?): Boolean
+    {
         motionEvent?.let {
             if (it.action == MotionEvent.ACTION_UP) {
                 val bundle = Bundle()
@@ -320,9 +367,303 @@ class CreateConfigurationFragment : Fragment(), View.OnTouchListener
         return true
     }
 
+    private fun setConfigurationControlsEnabled(enabled: Boolean)
+    {
+        binding.configNameEditText.isEnabled = enabled
+        binding.mapEngineSpinner.isEnabled = enabled
+        binding.distanceFormatSpinner.isEnabled = enabled
+        binding.dateFormatSpinner.isEnabled = enabled
+        binding.timeFormatSpinner.isEnabled = enabled
+
+        binding.minGpsPrecisionEditText.isEnabled = enabled
+        binding.encryptionPasswordEditText.isEnabled = enabled
+
+        binding.supervisorEditSwitch.isEnabled = enabled
+        binding.locationSwitch.isEnabled = enabled
+        binding.subaddressRequiredSwitch.isEnabled = enabled
+        binding.autoSubaddressSwitch.isEnabled = enabled
+        binding.proximityWarningEnabledSwitch.isEnabled = enabled
+        binding.geofenceSwitch.isEnabled = enabled
+
+        binding.proximityWarningEditText.isEnabled = enabled
+        binding.geofenceEditText.isEnabled = enabled
+
+        binding.addStudyButton.isEnabled = enabled
+        binding.saveButton.isEnabled = enabled
+        binding.cancelButton.isEnabled = enabled
+
+        setGuidanceScrollingEnabled( enabled )
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun setGuidanceScrollingEnabled(enabled: Boolean)
+    {
+        binding.configScrollView.setOnTouchListener { _, _ ->
+            !enabled
+        }
+    }
+
+    private fun scrollTargetToTop(target: View, onComplete: () -> Unit)
+    {
+        val scrollView = binding.configScrollView
+
+        scrollView.post {
+            val targetLocation = IntArray(2)
+            val scrollLocation = IntArray(2)
+
+            target.getLocationOnScreen(targetLocation)
+            scrollView.getLocationOnScreen(scrollLocation)
+
+            val topPadding = (20 * resources.displayMetrics.density).toInt()
+
+            val destinationY = (
+                    scrollView.scrollY +
+                            targetLocation[1] -
+                            scrollLocation[1] -
+                            topPadding
+                    ).coerceAtLeast(0)
+
+            scrollView.smoothScrollTo(0, destinationY)
+
+            scrollView.postDelayed({
+                onComplete()
+            }, 300)
+        }
+    }
+
+    private fun showGuidanceStep()
+    {
+        val target = getCurrentGuidanceTarget() ?: return
+
+        scrollTargetToTop(target) {
+            target.requestFocus()
+            updateGuidancePosition()
+        }
+
+        updateGuidanceInteractionState()
+    }
+
+    private fun getCurrentGuidanceTarget(): View?
+    {
+        return when (guidanceStep) {
+            0 -> binding.configNameLayout
+            1 -> binding.mapEngineLayout
+            2 -> binding.encryptionPasswordLayout
+            else -> null
+        }
+    }
+
+    private fun updateGuidanceInteractionState()
+    {
+        if (!guidanceVisible)
+        {
+            setConfigurationControlsEnabled(true)
+            return
+        }
+
+        setConfigurationControlsEnabled(false)
+
+        when (guidanceStep)
+        {
+            0 -> binding.configNameEditText.isEnabled = true
+            1 -> binding.mapEngineSpinner.isEnabled = true
+            2 -> binding.encryptionPasswordEditText.isEnabled = true
+            else -> setConfigurationControlsEnabled(true)
+        }
+    }
+
+    private fun updateGuidancePosition()
+    {
+        if (!guidanceVisible || !wizardMode) return
+
+        val root = binding.root as FrameLayout
+        val spotlight = binding.guidedSetupSpotlight
+        val card = binding.guidedSetupComposeView
+        val target = getCurrentGuidanceTarget()
+
+        if (target == null || !target.getGlobalVisibleRect(guidanceTargetRect))
+        {
+            spotlight.clearTarget()
+            card.visibility = View.GONE
+            return
+        }
+
+        val rootLocation = IntArray(2)
+        root.getLocationOnScreen(rootLocation)
+
+        val density = resources.displayMetrics.density
+        val gap = (guidanceCardGap * density).toInt()
+
+        // Convert the target rectangle into root-layout coordinates.
+        val targetBottom = guidanceTargetRect.bottom - rootLocation[1]
+
+        // Use the visible window area so the keyboard is accounted for.
+        val visibleWindow = Rect()
+        root.getWindowVisibleDisplayFrame(visibleWindow)
+
+        // Make sure the Compose card is visible and has been measured.
+        card.visibility = View.VISIBLE
+
+        card.post {
+            if (!guidanceVisible || !card.isShown) return@post
+
+            val cardHeight = card.height
+            if (cardHeight == 0) return@post
+
+            val cardTop = targetBottom + gap
+
+            val params = card.layoutParams as FrameLayout.LayoutParams
+
+            if (params.topMargin != cardTop || params.gravity != (Gravity.TOP or Gravity.START))
+            {
+                params.gravity = Gravity.TOP or Gravity.START
+                params.topMargin = cardTop
+                params.bottomMargin = 0
+                card.layoutParams = params
+            }
+
+            spotlight.highlight(target)
+        }
+    }
+
+    private var configurationNameValid by mutableStateOf(false)
+    private var passwordValid by mutableStateOf(false)
+
+    private fun configurationNameIsValid(): Boolean
+    {
+        return !binding.configNameEditText.text.toString().trim().isEmpty()
+    }
+
+    private fun passwordIsValid(): Boolean
+    {
+        return !binding.encryptionPasswordEditText.text.toString().trim().isEmpty()
+    }
+
+    private fun setupConfigurationGuidance()
+    {
+        configurationNameValid = configurationNameIsValid()
+        passwordValid = passwordIsValid()
+
+        binding.guidedSetupComposeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+
+        updateGuidanceInteractionState()
+
+        binding.guidedSetupComposeView.setContent {
+            if (guidanceVisible)
+            {
+                GuidedSetupCard(
+                    title = when (guidanceStep) {
+                        0 -> "Name your configuration"
+                        1 -> "Select a Map Engine"
+                        2 -> "Set an Encryption Password"
+                        else -> "Configuration Setup"
+                    },
+                    description = when (guidanceStep) {
+                        0 -> "Enter a name that will help you identify this configuration later."
+                        1 -> "Choose the map engine you want to use."
+                        2 -> "Enter an encryption password for your configuration."
+                        else -> ""
+                    },
+                    progress = "Configuration setup • ${guidanceStep + 1} of $configurationGuidanceSteps",
+                    nextEnabled = when (guidanceStep) {
+                        0 -> configurationNameValid
+                        2 -> passwordValid
+                        else -> true
+                    },
+                    onNext = {
+                        if (guidanceStep < configurationGuidanceSteps - 1)
+                        {
+                            guidanceStep++
+                            showGuidanceStep()
+                        }
+                        else
+                        {
+                            dismissConfigurationGuidance()
+                        }
+                    },
+                    onPrevious = {
+                        if (guidanceStep > 0)
+                        {
+                            guidanceStep--
+                            showGuidanceStep()
+                        }
+                    },
+                    onSkip = {
+                        dismissConfigurationGuidance()
+                    }
+                )
+            }
+        }
+
+        binding.guidedSetupComposeView.visibility = View.VISIBLE
+
+        nameTextWatcher = object : TextWatcher
+        {
+            override fun afterTextChanged(s: Editable?) {}
+
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int)
+            {
+                configurationNameValid = !s.toString().trim().isEmpty()
+            }
+        }
+
+        passwordTextWatcher = object : TextWatcher
+        {
+            override fun afterTextChanged(s: Editable?) {}
+
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int)
+            {
+                passwordValid = s.toString().trim().count() >= 6
+            }
+        }
+
+        binding.guidedSetupComposeView.visibility = View.VISIBLE
+        binding.configNameEditText.addTextChangedListener(nameTextWatcher)
+        binding.encryptionPasswordEditText.addTextChangedListener(passwordTextWatcher)
+        binding.guidedSetupComposeView.layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START)
+
+        showGuidanceStep()
+    }
+
+    private fun dismissConfigurationGuidance()
+    {
+        val imm = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+
+        imm.hideSoftInputFromWindow(binding.root.windowToken, 0)
+
+        guidanceVisible = false
+
+        binding.guidedSetupSpotlight.clearTarget()
+        binding.guidedSetupComposeView.visibility = View.GONE
+
+        binding.guidanceScrollSpacer.layoutParams = binding.guidanceScrollSpacer.layoutParams.apply {
+            height = 0
+        }
+
+        updateGuidanceInteractionState()
+    }
+
     override fun onDestroyView()
     {
         binding.studiesRecycler.adapter = null
+
+        nameTextWatcher?.let {
+            binding.configNameEditText.removeTextChangedListener(it)
+        }
+
+        nameTextWatcher = null
+
+        passwordTextWatcher?.let {
+            binding.encryptionPasswordEditText.removeTextChangedListener(it)
+        }
+
+        passwordTextWatcher = null
+
+        binding.guidedSetupSpotlight.clearTarget()
 
         _binding = null
 

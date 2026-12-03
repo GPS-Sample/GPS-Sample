@@ -18,6 +18,7 @@ enum class Keys( val value: String ) {
     kUserName("UserName"),
     kZoomLevel("ZoomLevel"),
     kIpAddress("IpAddress"),
+    kWizardMode("WizardMode"),
     kMapStyle("MAPBOX_STREETS"),
     kIsSubsetRule("IsSubsetRule"),
     kIsOnBoarding("IsOnBoarding"),

@@ -579,7 +579,10 @@
     <string name="select_destination_role">Select the destination role</string>
     <string name="archives">Archives</string>
     <string name="archive_options">What would you like to do with this configuration?</string>
-    <string name="deleting_configuration">Deleting Configuration...</string>
+    <string name="create_method">Select a Creation Method</string>
+    <string name="deleting_config">Deleting Configuration...</string>
+    <string name="manual">Manual</string>
+    <string name="guided">Guided</string>
 
     <string-array name="collection_apps">
         <item>"ODK Collect"</item>

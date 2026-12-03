@@ -215,6 +215,6 @@ fun ManageArchivesScreen(
 
     if (showBusyIndicatorDialog)
     {
-        ComposableBusyIndicatorDialog( stringResource(R.string.deleting_configuration), "", null )
+        ComposableBusyIndicatorDialog( stringResource(R.string.delete_config), "", null )
     }
 }

@@ -173,8 +173,25 @@ class ManageConfigurationsFragment : Fragment()
             }
 
             binding.addButton.setOnClickListener {
-                sharedViewModel.createNewConfiguration()
-                findNavController().navigate(R.id.action_navigate_to_CreateConfigurationFragment)
+                composableSelectionDialogHost.show(
+                    title = resources.getString(R.string.create_config),
+                    message = resources.getString(R.string.create_method ),
+                    items = listOf(resources.getString(R.string.guided),resources.getString(R.string.manual))
+                ) { selection ->
+                    val bundle = Bundle()
+
+                    if (selection == resources.getString(R.string.guided))
+                    {
+                        bundle.putBoolean(Keys.kWizardMode.value, true)
+                    }
+                    else
+                    {
+                        bundle.putBoolean(Keys.kWizardMode.value, false)
+                    }
+
+                    sharedViewModel.createNewConfiguration()
+                    findNavController().navigate(R.id.action_navigate_to_CreateConfigurationFragment, bundle)
+                }
             }
 
             binding.archivesButton.visibility = if (DAO.configDAO.getArchivedConfigs().count() > 0) View.VISIBLE else View.GONE
