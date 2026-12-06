@@ -834,14 +834,7 @@ class ConfigurationFragment : Fragment(), View.OnTouchListener
                         // back on the main thread...
                         binding.progressOverlayView.visibility = View.GONE
 
-                        if (config.mapEngineIndex == MapEngine.OpenStreetMap.value)
-                        {
-                            findNavController().navigate(R.id.action_navigate_to_CreateOsmEnumerationAreaFragment, bundle)
-                        }
-                        else if (config.mapEngineIndex == MapEngine.MapBox.value)
-                        {
-                            findNavController().navigate(R.id.action_navigate_to_CreateEnumerationAreaFragment, bundle)
-                        }
+                        findNavController().navigate(R.id.action_navigate_to_CreateEnumerationAreaFragment, bundle)
                     }
                 }
             }

@@ -228,13 +228,26 @@ class PrimarySampleAdapter( private val context: Context, private val samplingMe
         holder.itemView.layoutParams = layoutParams
     }
 
+    var fieldsView: View? = null
+    var rulesView: View? = null
+    var filtersView: View? = null
+
     private fun bindHeader(holder: HeaderHolder, header: PrimaryRow.Header)
     {
         holder.title.text = when (header.group)
         {
-            GROUP_FIELDS -> context.getString(R.string.fields)
-            GROUP_RULES -> context.getString(R.string.rules)
-            GROUP_FILTERS -> context.getString(R.string.filters)
+            GROUP_FIELDS -> {
+                fieldsView = holder.itemView
+                context.getString(R.string.fields)
+            }
+            GROUP_RULES -> {
+                rulesView = holder.itemView
+                context.getString(R.string.rules)
+            }
+            GROUP_FILTERS -> {
+                filtersView = holder.itemView
+                context.getString(R.string.filters)
+            }
             GROUP_COLLECTION_FIELDS -> context.getString(R.string.fields)
             else -> ""
         }

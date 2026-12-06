@@ -9,10 +9,17 @@ package edu.gtri.gpssample.fragments.create_study
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.graphics.Rect
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.*
 import android.widget.ArrayAdapter
+import android.widget.FrameLayout
 import android.widget.Toast
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
@@ -24,20 +31,15 @@ import edu.gtri.gpssample.constants.FragmentNumber
 import edu.gtri.gpssample.constants.Keys
 import edu.gtri.gpssample.constants.SampleType
 import edu.gtri.gpssample.constants.SamplingMethod
-import edu.gtri.gpssample.database.DAO
 import edu.gtri.gpssample.database.models.Field
 import edu.gtri.gpssample.database.models.FieldOption
 import edu.gtri.gpssample.databinding.FragmentCreateStudyBinding
 import edu.gtri.gpssample.database.models.Study
+import edu.gtri.gpssample.guided_setup.GuidedSetupCard
 import edu.gtri.gpssample.ui.compose.ComposableConfirmationDialogHost
 import edu.gtri.gpssample.ui.compose.ComposableNotificationDialogHost
 import edu.gtri.gpssample.viewmodels.ConfigurationViewModel
 import java.util.UUID
-
-enum class DeleteMode(val value : Int)
-{
-    deleteStudyTag (1),
-}
 
 class CreateStudyFragment : Fragment()
 {
@@ -47,12 +49,16 @@ class CreateStudyFragment : Fragment()
     private lateinit var sharedViewModel : ConfigurationViewModel
     private lateinit var composableNotificationDialogHost: ComposableNotificationDialogHost
     private lateinit var composableConfirmationDialogHost: ComposableConfirmationDialogHost
+    private var wizardMode = false
 
     override fun onCreate(savedInstanceState: Bundle?)
     {
         super.onCreate(savedInstanceState)
+
         val vm : ConfigurationViewModel by activityViewModels()
         sharedViewModel = vm
+
+        wizardMode = arguments?.getBoolean(Keys.kWizardMode.value, false) ?: false
 
         val sharedPreferences: SharedPreferences = requireActivity().getSharedPreferences("default", Context.MODE_PRIVATE)
         if (sharedPreferences.getBoolean( Keys.kDeveloperMode.value, false ))
@@ -180,7 +186,10 @@ class CreateStudyFragment : Fragment()
             }
             else
             {
-                findNavController().navigate( R.id.action_navigate_to_PrimarySampleFragment )
+                guidanceStep++
+                val bundle = Bundle()
+                bundle.putBoolean( Keys.kWizardMode.value, wizardMode )
+                findNavController().navigate(R.id.action_navigate_to_PrimarySampleFragment,bundle )
             }
         }
 
@@ -210,7 +219,14 @@ class CreateStudyFragment : Fragment()
 
             sharedViewModel.addStudy()
 
+            sharedViewModel.guidanceStep++
+
             findNavController().popBackStack()
+        }
+
+        if (wizardMode)
+        {
+            setupGuidance()
         }
     }
 
@@ -279,8 +295,258 @@ class CreateStudyFragment : Fragment()
         return super.onOptionsItemSelected(item)
     }
 
+    private var guidanceStep by mutableStateOf(0)
+    private val guidanceSteps = 3
+    private var guidanceVisible = false
+    private val guidanceCardGap = 24
+    private val guidanceScreenMargin = 10
+    private val guidanceTargetRect = Rect()
+    private var nameTextWatcher: TextWatcher? = null
+    private var sampleSizeTextWatcher: TextWatcher? = null
+    private var studyNameValid by mutableStateOf(false)
+    private var sampleSizeValid by mutableStateOf(false)
+
+    private fun studyNameIsValid(): Boolean
+    {
+        return !binding.studyNameEditText.text.toString().trim().isEmpty()
+    }
+
+    private fun sampleSizeIsValid(): Boolean
+    {
+        return !binding.sampleSizeEditText.text.toString().trim().isEmpty()
+    }
+
+    private fun setupGuidance()
+    {
+        guidanceVisible = true
+        binding.guidedSetupSpotlight.visibility = View.VISIBLE
+        binding.guidedSetupComposeView.visibility = View.VISIBLE
+
+        studyNameValid = studyNameIsValid()
+        sampleSizeValid = sampleSizeIsValid()
+
+        binding.guidedSetupComposeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+
+        updateGuidancePosition()
+        updateGuidanceInteractionState()
+
+        binding.guidedSetupComposeView.setContent {
+            GuidedSetupCard(
+                title = when (guidanceStep) {
+                    0 -> "Name your Study"
+                    1 -> "Define the Sample Size"
+                    2 -> "Setup the Primary Sample"
+                    3 -> "Save your Study"
+                    else -> ""
+                },
+                description = when (guidanceStep) {
+                    0 -> "Enter a name that will help you identify this Study later."
+                    1 -> "Enter the number of households to sample."
+                    2 -> "Tap the Primary Sample button to setup the Primary Sample."
+                    3 -> "Tap the Save button to save your Study."
+                    else -> ""
+                },
+                progress = "Study setup • ${guidanceStep + 1} of $guidanceSteps",
+                showSkipButton = true,
+                showPrevButton = guidanceStep > 0,
+                showNextButton = guidanceStep != 2,
+                nextEnabled = when (guidanceStep) {
+                    0 -> studyNameValid
+                    1 -> sampleSizeValid
+                    else -> true
+                },
+                onNext = {
+                    if (guidanceStep < guidanceSteps - 1)
+                    {
+                        guidanceStep++
+                        updateGuidancePosition()
+                        updateGuidanceInteractionState()
+                    }
+                    else
+                    {
+                        dismissGuidance()
+                    }
+                },
+                onPrevious = {
+                    if (guidanceStep > 0)
+                    {
+                        guidanceStep--
+                        updateGuidancePosition()
+                        updateGuidanceInteractionState()
+                    }
+                },
+                onSkip = {
+                    dismissGuidance()
+                }
+            )
+        }
+
+        binding.guidedSetupComposeView.visibility = View.VISIBLE
+
+        nameTextWatcher = object : TextWatcher
+        {
+            override fun afterTextChanged(s: Editable?) {}
+
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int)
+            {
+                studyNameValid = !s.toString().trim().isEmpty()
+            }
+        }
+
+        sampleSizeTextWatcher = object : TextWatcher
+        {
+            override fun afterTextChanged(s: Editable?) {}
+
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int)
+            {
+                sampleSizeValid = !s.toString().trim().isEmpty()
+            }
+        }
+
+        binding.studyNameEditText.addTextChangedListener(nameTextWatcher)
+        binding.sampleSizeEditText.addTextChangedListener(sampleSizeTextWatcher)
+
+        binding.guidedSetupComposeView.post {
+            updateGuidancePosition()
+        }
+    }
+
+    private fun getCurrentGuidanceTarget(): View? {
+        return when (guidanceStep) {
+            0 -> binding.studyNameLayout
+            1 -> binding.sampleSizeGuidedLayout
+            2 -> binding.primarySampleButton
+            3 -> binding.saveButton
+            else -> null
+        }
+    }
+
+    private fun setConfigurationControlsEnabled(enabled: Boolean)
+    {
+        binding.studyNameEditText.isEnabled = enabled
+        binding.studyNameEditText.isEnabled = enabled
+        binding.samplingMethodSpinner.isEnabled = enabled
+        binding.sampleSizeEditText.isEnabled = enabled
+        binding.samplingTypeSpinner.isEnabled = enabled
+        binding.collectionAppSpinner.isEnabled = enabled
+        binding.primarySampleButton.isEnabled = enabled
+        binding.saveButton.isEnabled = enabled
+    }
+
+    private fun updateGuidanceInteractionState()
+    {
+        if (!guidanceVisible)
+        {
+            setConfigurationControlsEnabled(true)
+            return
+        }
+
+        setConfigurationControlsEnabled(false)
+
+        when (guidanceStep)
+        {
+            0 -> binding.studyNameEditText.isEnabled = true
+            1 -> {
+                binding.sampleSizeEditText.isEnabled = true
+                binding.samplingTypeSpinner.isEnabled = true
+            }
+            2 -> binding.primarySampleButton.isEnabled = true
+            else -> setConfigurationControlsEnabled(true)
+        }
+    }
+
+    private fun updateGuidancePosition()
+    {
+        if (!guidanceVisible || !wizardMode) return
+
+        val root = binding.root as FrameLayout
+        val spotlight = binding.guidedSetupSpotlight
+        val card = binding.guidedSetupComposeView
+
+        val target = getCurrentGuidanceTarget()
+
+        if (target == null || !target.getGlobalVisibleRect(guidanceTargetRect)) {
+            spotlight.clearTarget()
+            card.visibility = View.GONE
+            return
+        }
+
+        val rootLocation = IntArray(2)
+        root.getLocationOnScreen(rootLocation)
+
+        val density = resources.displayMetrics.density
+        val gap = (guidanceCardGap * density).toInt()
+        val margin = (guidanceScreenMargin * density).toInt()
+
+        val targetTop = guidanceTargetRect.top - rootLocation[1]
+        val targetBottom = guidanceTargetRect.bottom - rootLocation[1]
+
+        val visibleWindow = Rect()
+        root.getWindowVisibleDisplayFrame(visibleWindow)
+
+        val visibleTop = maxOf(0, visibleWindow.top - rootLocation[1])
+        val visibleBottom = minOf(root.height, visibleWindow.bottom - rootLocation[1])
+
+        card.visibility = View.VISIBLE
+
+        card.post {
+            if (!guidanceVisible || !card.isShown) return@post
+
+            val cardHeight = card.height
+            if (cardHeight == 0) return@post
+
+            val availableBelow = visibleBottom - targetBottom - gap - margin
+            val availableAbove = targetTop - visibleTop - gap - margin
+
+            val cardTop = when {
+                availableBelow >= cardHeight ->
+                    targetBottom + gap
+
+                availableAbove >= cardHeight ->
+                    targetTop - gap - cardHeight
+
+                availableBelow >= availableAbove ->
+                    (targetBottom + gap).coerceAtMost(visibleBottom - cardHeight - margin)
+
+                else ->
+                    (targetTop - gap - cardHeight).coerceAtLeast(visibleTop + margin)
+            }
+
+            val params = card.layoutParams as FrameLayout.LayoutParams
+
+            params.gravity = Gravity.TOP or Gravity.START
+            params.topMargin = cardTop
+            params.bottomMargin = 0
+
+            card.layoutParams = params
+
+            spotlight.highlight(target)
+        }
+    }
+
+    private fun dismissGuidance()
+    {
+        guidanceVisible = false
+
+        binding.guidedSetupSpotlight.clearTarget()
+        binding.guidedSetupSpotlight.visibility = View.GONE
+        binding.guidedSetupComposeView.visibility = View.GONE
+    }
+
     override fun onDestroyView()
     {
+        nameTextWatcher?.let {
+            binding.studyNameEditText.removeTextChangedListener(it)
+        }
+
+        sampleSizeTextWatcher?.let {
+            binding.sampleSizeEditText.removeTextChangedListener(it)
+        }
+
         _binding = null
 
         super.onDestroyView()

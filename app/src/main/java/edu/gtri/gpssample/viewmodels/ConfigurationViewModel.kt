@@ -9,6 +9,9 @@ package edu.gtri.gpssample.viewmodels
 
 import android.view.View
 import android.widget.AdapterView
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
@@ -19,6 +22,9 @@ import java.util.*
 
 class ConfigurationViewModel : ViewModel()
 {
+    var guidanceStep by mutableStateOf(0)
+    var primarySampleGuidanceStep by mutableStateOf(0)
+
     private val unavailable = "Unavailable"
     private var _distanceFormatPosition : MutableLiveData<Int> = MutableLiveData(0)
     private var _timeFormatPosition : MutableLiveData<Int> = MutableLiveData(0)

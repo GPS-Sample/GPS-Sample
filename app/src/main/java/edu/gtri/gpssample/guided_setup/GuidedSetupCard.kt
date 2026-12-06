@@ -18,7 +18,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 private val CardBackground = Color(0xFF263445)
-private val CardBorder = Color(0xFF527DA8)
 private val AccentBlue = Color(0xFF3986D7)
 
 @Composable
@@ -27,6 +26,9 @@ fun GuidedSetupCard(
     description: String,
     progress: String,
     nextEnabled: Boolean = true,
+    showSkipButton: Boolean = true,
+    showPrevButton: Boolean = true,
+    showNextButton: Boolean = true,
     onNext: () -> Unit,
     onPrevious: (() -> Unit)? = null,
     onSkip: () -> Unit
@@ -65,31 +67,43 @@ fun GuidedSetupCard(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            OutlinedButton(
-                onClick = onSkip,
-                modifier = Modifier.weight(1f)
-            ) {
-                Text("Skip")
+            if (showSkipButton)
+            {
+                OutlinedButton(
+                    onClick = onSkip,
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = Color.White
+                    )
+                ) {
+                    Text("Cancel")
+                }
             }
 
-            if (onPrevious != null) {
+            if (onPrevious != null && showPrevButton) {
                 OutlinedButton(
                     onClick = onPrevious,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = Color.White
+                    )
                 ) {
                     Text("Previous")
                 }
             }
 
-            Button(
-                onClick = onNext,
-                enabled = nextEnabled,
-                modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = AccentBlue
-                )
-            ) {
-                Text("Next")
+            if (showNextButton)
+            {
+                Button(
+                    onClick = onNext,
+                    enabled = nextEnabled,
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = AccentBlue
+                    )
+                ) {
+                    Text("Next")
+                }
             }
         }
     }

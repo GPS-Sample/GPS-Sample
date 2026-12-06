@@ -4,9 +4,8 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    tools:context=".fragments.create_configuration.CreateConfigurationFragment">
 
-    tools:context=".fragments.create_configuration.CreateConfigurationFragment"
-    >
     <data>
         <variable
             name="viewModel"
@@ -42,6 +41,7 @@
                     <LinearLayout
                         android:orientation="vertical"
                         android:id="@+id/config_name_layout"
+                        android:layout_marginTop="20dp"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
@@ -537,23 +537,22 @@
                         android:layout_height="10dp" />
 
                     <FrameLayout
+                        android:id="@+id/map_layout"
                         android:layout_width="match_parent"
-                        android:layout_height="200dp"
-                        android:layout_marginStart="20dp"
-                        android:layout_marginEnd="20dp">
+                        android:layout_height="200dp">
 
                         <com.mapbox.maps.MapView
                             android:id="@+id/mapbox_map_view"
                             android:visibility="visible"
                             android:layout_width="match_parent"
-                            android:layout_height="200dp">
+                            android:layout_height="match_parent">
                         </com.mapbox.maps.MapView>
 
                         <org.osmdroid.views.MapView
                             android:id="@+id/osm_map_view"
                             android:visibility="gone"
                             android:layout_width="match_parent"
-                            android:layout_height="200dp">
+                            android:layout_height="match_parent">
                         </org.osmdroid.views.MapView>
 
                         <ImageView
@@ -581,7 +580,7 @@
                         <View
                             android:id="@+id/map_overlay_view"
                             android:layout_width="match_parent"
-                            android:layout_height="200dp">
+                            android:layout_height="match_parent">
                         </View>
                     </FrameLayout>
 
@@ -589,26 +588,42 @@
                         android:layout_width="match_parent"
                         android:layout_height="10dp" />
 
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="30dp"
-                        android:layout_marginTop="20dp"
-                        android:layout_marginStart="20dp"
-                        android:gravity="start|center_vertical"
-                        android:textAlignment="viewStart"
-                        android:text="@string/enumeration_areas"
-                        android:textSize="17sp"
-                        android:textColor="@color/primary_textcolor" />
-
                     <FrameLayout
-                        android:layout_marginBottom="2dp"
+                        android:id="@+id/enumeration_area_layout"
                         android:layout_width="match_parent"
                         android:layout_height="50dp">
 
                         <TextView
                             android:layout_width="match_parent"
-                            android:layout_height="30dp"
-                            android:layout_marginTop="20dp"
+                            android:layout_height="50dp"
+                            android:layout_marginStart="20dp"
+                            android:gravity="start|center_vertical"
+                            android:textAlignment="viewStart"
+                            android:text="@string/enumeration_areas"
+                            android:textSize="17sp"
+                            android:textColor="@color/primary_textcolor" />
+
+                        <ImageView
+                            android:id="@+id/add_enumeration_area_button"
+                            android:layout_width="50dp"
+                            android:layout_height="50dp"
+                            android:layout_gravity="end"
+                            android:layout_marginEnd="20dp"
+                            android:src="@drawable/plus_blue" />
+                    </FrameLayout>
+
+                    <Space
+                        android:layout_width="match_parent"
+                        android:layout_height="10dp" />
+
+                    <FrameLayout
+                        android:id="@+id/study_layout"
+                        android:layout_width="match_parent"
+                        android:layout_height="50dp">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="50dp"
                             android:layout_marginStart="20dp"
                             android:gravity="start|center_vertical"
                             android:textAlignment="viewStart"

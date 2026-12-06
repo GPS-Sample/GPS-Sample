@@ -189,6 +189,7 @@ class ManageConfigurationsFragment : Fragment()
                         bundle.putBoolean(Keys.kWizardMode.value, false)
                     }
 
+                    sharedViewModel.guidanceStep = 0
                     sharedViewModel.createNewConfiguration()
                     findNavController().navigate(R.id.action_navigate_to_CreateConfigurationFragment, bundle)
                 }

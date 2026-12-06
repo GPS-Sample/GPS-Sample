@@ -127,7 +127,7 @@ class SpotlightOverlayView @JvmOverloads constructor(
             }
 
             canvas.drawRoundRect(
-                borderRect,
+                targetRect,
                 radius,
                 radius,
                 spotlightBorderPaint

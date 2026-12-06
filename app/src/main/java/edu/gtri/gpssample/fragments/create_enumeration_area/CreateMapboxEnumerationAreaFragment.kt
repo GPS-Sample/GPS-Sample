@@ -7,14 +7,10 @@
 
 package edu.gtri.gpssample.fragments.create_enumeration_area
 
-import android.Manifest
 import android.app.Activity
-import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
-import android.content.pm.PackageManager
 import android.content.res.ColorStateList
-import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.util.Log
@@ -29,14 +25,23 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
-import com.google.android.gms.location.LocationServices
 import com.google.android.gms.maps.model.*
+import com.mapbox.android.gestures.MoveGestureDetector
 import com.mapbox.maps.*
+import com.mapbox.maps.extension.observable.eventdata.CameraChangedEventData
+import com.mapbox.maps.plugin.annotation.generated.*
+import com.mapbox.maps.plugin.delegates.listeners.OnCameraChangeListener
+import com.mapbox.maps.plugin.gestures.OnMapClickListener
+import com.mapbox.maps.plugin.gestures.OnMoveListener
+import com.mapbox.maps.plugin.gestures.gestures
+import com.mapbox.maps.plugin.locationcomponent.OnIndicatorBearingChangedListener
+import com.mapbox.maps.plugin.locationcomponent.OnIndicatorPositionChangedListener
+import com.mapbox.maps.plugin.locationcomponent.createDefault2DPuck
+import com.mapbox.maps.plugin.locationcomponent.location
 import edu.gtri.gpssample.R
 import edu.gtri.gpssample.application.MainApplication
 import edu.gtri.gpssample.barcode_scanner.CameraXLivePreviewActivity
@@ -44,8 +49,9 @@ import edu.gtri.gpssample.constants.*
 import edu.gtri.gpssample.database.DAO
 import edu.gtri.gpssample.database.models.*
 import edu.gtri.gpssample.databinding.FragmentCreateEnumerationAreaBinding
-import edu.gtri.gpssample.dialogs.*
 import edu.gtri.gpssample.managers.MapManager
+import edu.gtri.gpssample.managers.MapManager.Companion.GEORGIA_TECH
+import edu.gtri.gpssample.managers.MapboxManager
 import edu.gtri.gpssample.managers.PreferencesManager
 import edu.gtri.gpssample.managers.TileServer
 import edu.gtri.gpssample.ui.compose.ComposableBusyIndicatorDialogHost
@@ -69,22 +75,32 @@ import org.locationtech.jts.geom.Geometry
 import org.locationtech.jts.geom.GeometryFactory
 import java.util.*
 
-class CreateOsmEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapManager.MapTileCacheDelegate
+class CreateMapboxEnumerationAreaFragment : Fragment(),
+    OnMapClickListener,
+    View.OnTouchListener,
+    OnCameraChangeListener,
+    MapManager.MapTileCacheDelegate
 {
-    private lateinit var mapView: View
     private lateinit var config: Config
+    private lateinit var mapboxManager: MapboxManager
     private lateinit var defaultColorList : ColorStateList
     private lateinit var sharedViewModel : ConfigurationViewModel
     private var editMode = false
-    private var radius: Double = 0.0
     private val binding get() = _binding!!
-    private var mapStyle = Style.MAPBOX_STREETS
+    private var showCurrentLocation = false
     private var selectedEnumArea: EnumArea? = null
-    private var centerPoint: com.mapbox.geojson.Point? = null
+    private val polygonHashMap = HashMap<String,Any>()
+    private var point: com.mapbox.geojson.Point? = null
     private var propertySelections = ArrayList<String>()
     private val unsavedEnumAreas = ArrayList<EnumArea>()
-    private var droppedPoints = ArrayList<com.mapbox.geojson.Point>()
+    private var allPointAnnotations = ArrayList<PointAnnotation>()
     private var _binding: FragmentCreateEnumerationAreaBinding? = null
+    private var allPolygonAnnotations = ArrayList<PolygonAnnotation>()
+    private var droppedPointAnnotations = ArrayList<PointAnnotation?>()
+    private var allPolylineAnnotations = ArrayList<PolylineAnnotation>()
+    private var pointAnnotationManager: PointAnnotationManager? = null
+    private var polygonAnnotationManager: PolygonAnnotationManager? = null
+    private var polylineAnnotationManager: PolylineAnnotationManager? = null
     private lateinit var composableInputDialogHost: ComposableInputDialogHost
     private lateinit var composableCheckboxDialogHost: ComposableCheckboxDialogHost
     private lateinit var composableDropdownDialogHost: ComposableDropdownDialogHost
@@ -99,9 +115,9 @@ class CreateOsmEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapMa
         EditEnumArea,
         CreateEnumAreaLocation,
         AddHousehold,
-        CreateEnumAreaBoundary,
-        AutoCreateEnumArea,
+        CreateEnumAreaBoundary
     }
+
     private var currentTapType = TapType.None
 
     override fun onCreate(savedInstanceState: Bundle?)
@@ -118,6 +134,10 @@ class CreateOsmEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapMa
         _binding = FragmentCreateEnumerationAreaBinding.inflate( inflater, container, false)
         return binding.root
     }
+
+    private var debugPressCount = 0
+    private var shouldAutoEnumerateLocations = false
+    private var timeOfLastPress : Long = 0
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?)
     {
@@ -174,47 +194,69 @@ class CreateOsmEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapMa
             binding.buttonLayout.visibility = View.GONE
         }
 
-        if (config.enumAreas.isNotEmpty() && config.enumAreas[0].mbTilesPath.isNotEmpty())
+        binding.mapboxMapView.gestures.addOnMapClickListener(this )
+
+        MapManager.instance().centerMap( GEORGIA_TECH, binding.mapboxMapView )
+
+        if (config.enumAreas.isNotEmpty())
         {
-            TileServer.startServer( config.enumAreas[0].mbTilesPath )
-        }
-        else
-        {
-            TileServer.stopServer()
-        }
+            val enumArea = config.enumAreas[0]
 
-        binding.addHouseholdButton.backgroundTintList?.let {
-            defaultColorList = it
-        }
+            MapboxManager.centerMap( enumArea, MapManager.zoomLevel(), binding.mapboxMapView.getMapboxMap())
 
-        MapManager.instance().selectMap( requireActivity(), config, binding.osmMapView, binding.mapboxMapView, binding.northUpImageView, null ) { mapView ->
-            this.mapView = mapView
-
-            MapManager.instance().enableLocationUpdates( requireActivity(), mapView )
-            binding.osmLabel.visibility = if (mapView is org.osmdroid.views.MapView) View.VISIBLE else View.GONE
-
-            if (config.enumAreas.isNotEmpty())
+            if (enumArea.mbTilesPath.isNotEmpty())
             {
-                binding.centerOnLocationButton.setBackgroundTintList(defaultColorList);
-                MapManager.instance().centerMap( config.enumAreas[0], mapView )
+                TileServer.startServer( requireActivity(), null, enumArea.mbTilesPath, binding.mapboxMapView.getMapboxMap()) {
+                    initLocationComponent()
+                    refreshMap()
+                }
             }
             else
             {
-                if (ContextCompat.checkSelfPermission(requireActivity(), Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED)
-                {
-                    val fusedLocationClient = LocationServices.getFusedLocationProviderClient(requireActivity())
-
-                    fusedLocationClient.lastLocation.addOnSuccessListener { location ->
-                        if (location != null)
-                        {
-                            val point = com.mapbox.geojson.Point.fromLngLat( location.longitude, location.latitude )
-                            MapManager.instance().centerMap( point, mapView )
-                        }
-                    }
+                TileServer.loadMapboxStyle( requireActivity(), binding.mapboxMapView.getMapboxMap()) {
+                    initLocationComponent()
+                    refreshMap()
                 }
             }
+        }
+        else
+        {
+            TileServer.loadMapboxStyle( requireActivity(), binding.mapboxMapView.getMapboxMap()) {
+                initLocationComponent()
+                refreshMap()
+            }
+        }
 
-            refreshMap()
+        mapboxManager = MapboxManager.instance( requireActivity() )
+
+        if (config.enumAreas.isEmpty())
+        {
+            showCurrentLocation = true
+            val locationComponentPlugin = binding.mapboxMapView.location
+            locationComponentPlugin.addOnIndicatorPositionChangedListener(onIndicatorPositionChangedListener)
+            locationComponentPlugin.addOnIndicatorBearingChangedListener(onIndicatorBearingChangedListener)
+            binding.mapboxMapView.gestures.addOnMoveListener(onMoveListener)
+            binding.centerOnLocationButton.setBackgroundTintList(ColorStateList.valueOf(resources.getColor(android.R.color.holo_red_light)));
+        }
+
+        binding.centerOnLocationButton.setOnClickListener {
+            showCurrentLocation = !showCurrentLocation
+
+            if (showCurrentLocation)
+            {
+                val locationComponentPlugin = binding.mapboxMapView.location
+                locationComponentPlugin.addOnIndicatorPositionChangedListener(onIndicatorPositionChangedListener)
+                locationComponentPlugin.addOnIndicatorBearingChangedListener(onIndicatorBearingChangedListener)
+                binding.mapboxMapView.gestures.addOnMoveListener(onMoveListener)
+                binding.centerOnLocationButton.setBackgroundTintList(ColorStateList.valueOf(resources.getColor(android.R.color.holo_red_light)));
+            }
+            else
+            {
+                binding.mapboxMapView.location.removeOnIndicatorBearingChangedListener(onIndicatorBearingChangedListener)
+                binding.mapboxMapView.location.removeOnIndicatorPositionChangedListener(onIndicatorPositionChangedListener)
+                binding.mapboxMapView.gestures.removeOnMoveListener(onMoveListener)
+                binding.centerOnLocationButton.setBackgroundTintList(defaultColorList);
+            }
         }
 
         binding.deleteButton.setOnClickListener {
@@ -235,19 +277,6 @@ class CreateOsmEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapMa
                     PreferencesManager.removeAllHashes(config.uuid )
                     refreshMap()
                 }
-            }
-        }
-
-        binding.centerOnLocationButton.setOnClickListener {
-            if (binding.centerOnLocationButton.backgroundTintList == defaultColorList)
-            {
-                MapManager.instance().startCenteringOnLocation( requireActivity(), mapView )
-                binding.centerOnLocationButton.setBackgroundTintList(ColorStateList.valueOf(resources.getColor(android.R.color.holo_red_light)));
-            }
-            else
-            {
-                MapManager.instance().stopCenteringOnLocation( mapView )
-                binding.centerOnLocationButton.setBackgroundTintList(defaultColorList);
             }
         }
 
@@ -287,12 +316,10 @@ class CreateOsmEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapMa
                     message = null,
                     items = listOf(resources.getString(R.string.set_boundary),resources.getString(R.string.set_location)),
                 ) { selection ->
-                    droppedPoints.clear()
-
                     if (selection == resources.getString(R.string.set_boundary))
                     {
                         currentTapType = TapType.CreateEnumAreaBoundary
-                        binding.mapOverlayView.visibility = View.VISIBLE
+                        droppedPointAnnotations.clear()
                         binding.createEnumAreaButton.setBackgroundResource( R.drawable.save_blue )
                         binding.createEnumAreaButton.setBackgroundTintList(ColorStateList.valueOf(resources.getColor(android.R.color.holo_red_light)));
                         Toast.makeText(requireActivity().applicationContext,  resources.getString(R.string.define_boundary), Toast.LENGTH_SHORT).show()
@@ -300,8 +327,9 @@ class CreateOsmEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapMa
                     else if (selection == resources.getString(R.string.set_location))
                     {
                         currentTapType = TapType.CreateEnumAreaLocation
-                        binding.mapOverlayView.visibility = View.VISIBLE
+                        droppedPointAnnotations.clear()
                         binding.createEnumAreaButton.setBackgroundTintList(ColorStateList.valueOf(resources.getColor(android.R.color.holo_red_light)));
+                        refreshMap()
                         Toast.makeText(requireActivity().applicationContext,  resources.getString(R.string.define_center), Toast.LENGTH_SHORT).show()
                     }
                 }
@@ -309,25 +337,27 @@ class CreateOsmEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapMa
             else if (currentTapType == TapType.CreateEnumAreaLocation)
             {
                 currentTapType = TapType.None
-
-                binding.mapOverlayView.visibility = View.GONE
                 binding.createEnumAreaButton.setBackgroundResource( R.drawable.add_location_blue )
                 binding.createEnumAreaButton.setBackgroundTintList(defaultColorList);
             }
             else if (currentTapType == TapType.CreateEnumAreaBoundary)
             {
                 currentTapType = TapType.None
-
-                binding.mapOverlayView.visibility = View.GONE
                 binding.createEnumAreaButton.setBackgroundResource( R.drawable.add_location_blue )
                 binding.createEnumAreaButton.setBackgroundTintList(defaultColorList);
 
-                MapManager.instance().clearMap( mapView )
-
-                if (droppedPoints.size > 2)
+                if (droppedPointAnnotations.size > 2)
                 {
-                    if (GeoUtils.isSelfIntersectingPolygon1( droppedPoints ))
+                    if (GeoUtils.isSelfIntersectingPolygon2( droppedPointAnnotations ))
                     {
+                        droppedPointAnnotations.map { pointAnnotation ->
+                            pointAnnotation?.let{ pointAnnotation ->
+                                pointAnnotationManager?.delete( pointAnnotation )
+                            }
+                        }
+
+                        droppedPointAnnotations.clear()
+
                         Toast.makeText(requireActivity().applicationContext,  resources.getString(R.string.polygon_is_self_intersecting), Toast.LENGTH_SHORT).show()
                     }
                     else
@@ -336,22 +366,33 @@ class CreateOsmEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapMa
                             title = null,
                             description = resources.getString(R.string.enter_enum_area_name),
                             text = "",
-                            onQrClick = {
-                                val intent = Intent(context, CameraXLivePreviewActivity::class.java)
-                                getResult.launch(intent)
-                            },
                             onResult = { text ->
                                 if (text.isEmpty())
                                 {
-                                    binding.createEnumAreaButton.backgroundTintList = defaultColorList
+                                    droppedPointAnnotations.map { pointAnnotation ->
+                                        pointAnnotation?.let{ pointAnnotation ->
+                                            pointAnnotationManager?.delete( pointAnnotation )
+                                        }
+                                    }
+                                    droppedPointAnnotations.clear()
                                 }
                                 else
                                 {
-                                    createEnumArea( TapType.CreateEnumAreaBoundary, text )
+                                    createEnumArea( text )
                                 }
                             }
                         )
                     }
+                }
+                else
+                {
+                    droppedPointAnnotations.map { pointAnnotation ->
+                        pointAnnotation?.let{ pointAnnotation ->
+                            pointAnnotationManager?.delete( pointAnnotation )
+                        }
+                    }
+
+                    droppedPointAnnotations.clear()
                 }
             }
         }
@@ -374,8 +415,12 @@ class CreateOsmEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapMa
                     MapManager.instance().cancelTilePackDownload()
                 }
 
-                MapManager.instance().cacheMapTiles(requireActivity(), mapView, mapTileRegions, this )
+                MapManager.instance().cacheMapTiles(requireActivity(), binding.mapboxMapView, mapTileRegions, this )
             }
+        }
+
+        binding.addHouseholdButton.backgroundTintList?.let {
+            defaultColorList = it
         }
 
         binding.editLocationButton.setOnClickListener {
@@ -398,13 +443,11 @@ class CreateOsmEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapMa
             if (currentTapType == TapType.None)
             {
                 currentTapType = TapType.AddHousehold
-                binding.mapOverlayView.visibility = View.VISIBLE
                 binding.addHouseholdButton.setBackgroundTintList(ColorStateList.valueOf(resources.getColor(android.R.color.holo_red_light)));
             }
             else if (currentTapType == TapType.AddHousehold)
             {
                 currentTapType = TapType.None
-                binding.mapOverlayView.visibility = View.GONE
                 binding.addHouseholdButton.setBackgroundTintList(defaultColorList);
             }
         }
@@ -435,26 +478,167 @@ class CreateOsmEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapMa
 
             findNavController().popBackStack()
         }
+
+        binding.toolbarTitle.setOnClickListener {
+            if (!shouldAutoEnumerateLocations)
+            {
+                val timeSpan = Date().time - timeOfLastPress
+
+                if (timeSpan > 2000)
+                {
+                    debugPressCount = 0
+                }
+                else
+                {
+                    debugPressCount += 1
+                    if (debugPressCount == 6)
+                    {
+                        shouldAutoEnumerateLocations = true
+                        Toast.makeText(requireActivity().applicationContext,  "Imported locations will be Auto Enumerated!", Toast.LENGTH_SHORT).show()
+                    }
+                }
+
+                timeOfLastPress = Date().time
+            }
+        }
+    }
+
+    fun createAnnotationManagers()
+    {
+        pointAnnotationManager = mapboxManager.createPointAnnotationManager( pointAnnotationManager, binding.mapboxMapView )
+        polygonAnnotationManager = mapboxManager.createPolygonAnnotationManager( polygonAnnotationManager, binding.mapboxMapView )
+        polylineAnnotationManager = mapboxManager.createPolylineAnnotationManager( polylineAnnotationManager, binding.mapboxMapView )
     }
 
     override fun onResume()
     {
         super.onResume()
-        (requireActivity().application as? MainApplication)?.currentFragment = FragmentNumber.CreateOsmEnumerationAreaFragment.value.toString() + ": " + this.javaClass.simpleName
+        (requireActivity().application as? MainApplication)?.currentFragment = FragmentNumber.CreateEnumerationAreaFragment.value.toString() + ": " + this.javaClass.simpleName
+    }
+
+    override fun onMapClick(point: com.mapbox.geojson.Point): Boolean
+    {
+        if (editMode)
+        {
+            if (currentTapType == TapType.CreateEnumAreaBoundary)
+            {
+                droppedPointAnnotations.add( mapboxManager.addMarker( pointAnnotationManager, point, R.drawable.location_blue ))
+                return true
+            }
+            else if (currentTapType == TapType.CreateEnumAreaLocation)
+            {
+                this.point = point
+                currentTapType = TapType.None
+                binding.createEnumAreaButton.setBackgroundTintList(defaultColorList);
+
+                composableInputDialogHost.show(
+                    title = null,
+                    description = resources.getString(R.string.map_tile_boundary),
+                    text = "",
+                    keyboardType = KeyboardType.Decimal,
+                    onResult = { text ->
+                        if (text.isEmpty())
+                        {
+                            droppedPointAnnotations.map { pointAnnotation ->
+                                pointAnnotation?.let{ pointAnnotation ->
+                                    pointAnnotationManager?.delete( pointAnnotation )
+                                }
+                            }
+                            droppedPointAnnotations.clear()
+                        }
+                        else
+                        {
+                            text.toDoubleOrNull()?.let {
+                                val radius = it * 1000
+                                val r_earth = 6378000.0
+
+                                point?.let { point ->
+                                    var latitude  = point.latitude()  + (radius / r_earth) * (180.0 / Math.PI)
+                                    var longitude = point.longitude() + (radius / r_earth) * (180.0 / Math.PI) / Math.cos(latitude * Math.PI/180.0)
+                                    val northEast = LatLon( 0, latitude, longitude )
+
+                                    latitude  = point.latitude()  - (radius / r_earth) * (180.0 / Math.PI)
+                                    longitude = point.longitude() - (radius / r_earth) * (180.0 / Math.PI) / Math.cos(latitude * Math.PI/180.0)
+                                    val southWest = LatLon( 0, latitude, longitude )
+
+                                    var p = com.mapbox.geojson.Point.fromLngLat( northEast.longitude, northEast.latitude )
+                                    droppedPointAnnotations.add( mapboxManager.addMarker( pointAnnotationManager, p, R.drawable.location_blue ))
+
+                                    p =com.mapbox.geojson.Point.fromLngLat( northEast.longitude, southWest.latitude )
+                                    droppedPointAnnotations.add( mapboxManager.addMarker( pointAnnotationManager, p, R.drawable.location_blue ))
+
+                                    p = com.mapbox.geojson.Point.fromLngLat( southWest.longitude, southWest.latitude )
+                                    droppedPointAnnotations.add( mapboxManager.addMarker( pointAnnotationManager, p, R.drawable.location_blue ))
+
+                                    p = com.mapbox.geojson.Point.fromLngLat( southWest.longitude, northEast.latitude )
+                                    droppedPointAnnotations.add( mapboxManager.addMarker( pointAnnotationManager, p, R.drawable.location_blue ))
+
+                                    p = com.mapbox.geojson.Point.fromLngLat( northEast.longitude, northEast.latitude )
+                                    droppedPointAnnotations.add( mapboxManager.addMarker( pointAnnotationManager, p, R.drawable.location_blue ))
+
+                                    composableInputDialogHost.show(
+                                        title = null,
+                                        description = resources.getString(R.string.enter_enum_area_name),
+                                        text = "",
+                                        onQrClick = {
+                                            val intent = Intent(context, CameraXLivePreviewActivity::class.java)
+                                            getResult.launch(intent)
+                                        },
+                                        onResult = {text ->
+                                            if (text.isNotEmpty())
+                                            {
+                                                createEnumArea( text )
+                                            }
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                )
+                return true
+            }
+            else if (currentTapType == TapType.AddHousehold)
+            {
+                currentTapType = TapType.None
+                binding.addHouseholdButton.setBackgroundTintList(defaultColorList);
+                createLocation( point.latitude(), point.longitude(), point.altitude())
+                refreshMap()
+                return true
+            }
+        }
+
+        return false
     }
 
     private fun refreshMap()
     {
-        MapManager.instance().clearMap( mapView )
+        binding.mapboxMapView.getMapboxMap().removeOnCameraChangeListener( this )
 
-        val markerProperties = ArrayList<MapManager.MarkerProperty>()
-
-        for (location in config.landmarks)
+        for (polygonAnnotation in allPolygonAnnotations)
         {
-            markerProperties.add( MapManager.MarkerProperty( location, R.drawable.location_blue,"" ))
+            polygonAnnotationManager?.delete( polygonAnnotation )
         }
 
+        allPolygonAnnotations.clear()
+
+        for (polylineAnnotation in allPolylineAnnotations)
+        {
+            polylineAnnotationManager?.delete( polylineAnnotation )
+        }
+
+        allPolylineAnnotations.clear()
+
+        for (pointAnnotation in allPointAnnotations)
+        {
+            pointAnnotationManager?.delete( pointAnnotation )
+        }
+
+        allPointAnnotations.clear()
+
         val allEnumAreas = getAllEnumAreas()
+
+        createAnnotationManagers()
 
         for (enumArea in allEnumAreas)
         {
@@ -463,7 +647,17 @@ class CreateOsmEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapMa
             }
 
             addPolygon(enumArea)
+        }
 
+        val markerProperties = ArrayList<MapManager.MarkerProperty>()
+
+        for (location in config.landmarks)
+        {
+            markerProperties.add( MapManager.MarkerProperty( location, R.drawable.location_blue,"" ))
+        }
+
+        for (enumArea in allEnumAreas)
+        {
             for (location in enumArea.locations)
             {
                 var resourceId = R.drawable.home_black
@@ -506,7 +700,7 @@ class CreateOsmEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapMa
                     for (enumerationItem in location.enumerationItems)
                     {
                         if ((enumerationItem.samplingState == SamplingState.Sampled && enumerationItem.collectionState == CollectionState.Undefined)
-                        || (enumerationItem.subsetSamplingState == SamplingState.Sampled && enumerationItem.collectionState == CollectionState.Undefined))
+                            || (enumerationItem.subsetSamplingState == SamplingState.Sampled && enumerationItem.collectionState == CollectionState.Undefined))
                         {
                             resourceId = R.drawable.multi_home_light_blue
                             break
@@ -558,8 +752,10 @@ class CreateOsmEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapMa
 
         if (markerProperties.isNotEmpty())
         {
-            MapManager.instance().loadMarkers( requireActivity(), binding.osmMapView, markerProperties, null )
+            MapManager.instance().loadMarkers( requireActivity(), binding.mapboxMapView, markerProperties, null )
         }
+
+        binding.mapboxMapView.getMapboxMap().addOnCameraChangeListener(this)
     }
 
     fun getAllEnumAreas() : ArrayList<EnumArea>
@@ -647,7 +843,19 @@ class CreateOsmEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapMa
 
         pointList.add( points )
 
-        MapManager.instance().createPolygon( mapView, pointList, Color.BLACK, 0, Color.BLACK )
+        val polygonAnnotation = mapboxManager.addPolygon( polygonAnnotationManager, pointList, "#000000", 0.0 )
+
+        polygonAnnotation?.let { polygonAnnotation ->
+            polygonHashMap[polygonAnnotation.id] = mapTileRegion
+            allPolygonAnnotations.add( polygonAnnotation)
+        }
+
+        // create the polygon border
+        val polylineAnnotation = mapboxManager.addPolyline( polylineAnnotationManager, pointList[0], "#000000" )
+
+        polylineAnnotation?.let { polylineAnnotation ->
+            allPolylineAnnotations.add( polylineAnnotation )
+        }
     }
 
     fun addPolygon( enumArea: EnumArea )
@@ -661,44 +869,39 @@ class CreateOsmEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapMa
 
         pointList.add( points )
 
-        MapManager.instance().createPolygon( mapView, pointList, Color.BLACK, 0x40, Color.RED, enumArea.name )
+        val polygonAnnotation = mapboxManager.addPolygon( polygonAnnotationManager, pointList, "#000000", 0.25 )
+
+        polygonAnnotation?.let { polygonAnnotation ->
+            polygonHashMap[polygonAnnotation.id] = enumArea
+            allPolygonAnnotations.add( polygonAnnotation)
+        }
+
+        // create the polygon border
+        val polylineAnnotation = mapboxManager.addPolyline( polylineAnnotationManager, pointList[0], "#ff0000" )
+
+        polylineAnnotation?.let { polylineAnnotation ->
+            allPolylineAnnotations.add( polylineAnnotation )
+        }
+
+        // add the label
+        val latLngBounds = GeoUtils.findGeobounds(enumArea.vertices)
+        val point = com.mapbox.geojson.Point.fromLngLat( latLngBounds.center.longitude, latLngBounds.center.latitude )
+        mapboxManager.addLabelAtPoint( binding.mapboxMapView, point, enumArea.name, "#80FFFFFF" )
     }
 
     override fun onTouch(p0: View?, p1: MotionEvent?): Boolean
     {
         p1?.let { p1 ->
             if (p1.action == MotionEvent.ACTION_UP) {
-                val point = MapManager.instance().getLocationFromPixelPoint(mapView, p1)
+                val point = MapManager.instance().getLocationFromPixelPoint(binding.mapboxMapView, p1)
 
                 when( currentTapType )
                 {
-                    TapType.AutoCreateEnumArea ->
-                    {
-                        currentTapType = TapType.None
-                        binding.mapOverlayView.visibility = View.GONE
-
-                        AutoCreateEaDialog( requireContext()) { result ->
-                            if (!result.didCancel)
-                            {
-                                radius = result.width * 1000
-                                val enumArea = createEnumAreaLocation( point, result.name )
-
-                                val randomLocationGenerator = GeoUtils.RandomLocationGenerator(point, result.width * 1000, result.width * 1000, 10.0 )
-                                val points = randomLocationGenerator.generate( result.numLocations )
-
-                                for (point in points)
-                                {
-                                    val location = Location( point.latitude(), point.longitude(), 0.0 )
-                                    enumArea.locations.add( location )
-                                }
-
-                                refreshMap()
-                            }
-                        }
-                    }
-
                     TapType.EditEnumArea -> {
-                        findEnumAreaOfLocation(getAllEnumAreas(), LatLng(point.latitude(), point.longitude()))?.let { enumArea ->
+                        findEnumAreaOfLocation(
+                            getAllEnumAreas(),
+                            LatLng(point.latitude(), point.longitude())
+                        )?.let { enumArea ->
                             currentTapType = TapType.None
                             binding.mapOverlayView.visibility = View.GONE
                             binding.editLocationButton.backgroundTintList = defaultColorList
@@ -732,6 +935,7 @@ class CreateOsmEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapMa
                                             onResult = { text ->
                                                 if (text.isNotEmpty())
                                                 {
+                                                    mapboxManager.removeViewAnnotation( binding.mapboxMapView.viewAnnotationManager, enumArea.name )
                                                     enumArea.name = text // handles re-name
                                                     refreshMap()
                                                 }
@@ -739,9 +943,11 @@ class CreateOsmEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapMa
                                         )
                                     }
                                     resources.getString(R.string.delete) -> {
+                                        mapboxManager.removeViewAnnotation( binding.mapboxMapView.viewAnnotationManager, enumArea.name, )
                                         unsavedEnumAreas.remove( enumArea )
                                         config.enumAreas.remove( enumArea )
                                         DAO.enumAreaDAO.delete( enumArea )
+
                                         refreshMap()
                                     }
                                     resources.getString(R.string.attach_mbtiles) -> {
@@ -760,59 +966,6 @@ class CreateOsmEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapMa
                             }
                         }
                     }
-
-                    TapType.AddHousehold -> {
-                        currentTapType = TapType.None
-                        binding.mapOverlayView.visibility = View.GONE
-                        binding.addHouseholdButton.setBackgroundTintList(defaultColorList);
-                        createLocation(point.latitude(), point.longitude(), point.altitude())
-                        refreshMap()
-                    }
-
-                    TapType.CreateEnumAreaBoundary -> {
-                        droppedPoints.add( point )
-                        MapManager.instance().createMarker( requireActivity(), mapView, point, R.drawable.location_blue, "" )
-                    }
-
-                    TapType.CreateEnumAreaLocation -> {
-                        centerPoint = MapManager.instance().getLocationFromPixelPoint(mapView, p1)
-                        binding.mapOverlayView.visibility = View.GONE
-                        binding.createEnumAreaButton.backgroundTintList = defaultColorList
-                        currentTapType = TapType.None
-
-                        composableInputDialogHost.show(
-                            title = null,
-                            description = resources.getString(R.string.map_tile_boundary),
-                            text = "",
-                            keyboardType = KeyboardType.Decimal,
-                            onResult = { text ->
-                                if (text.isNotEmpty())
-                                {
-                                    text.toDoubleOrNull()?.let {
-                                        radius = it * 1000
-                                        composableInputDialogHost.show(
-                                            title = null,
-                                            description = resources.getString(R.string.enter_enum_area_name),
-                                            text = "",
-                                            onQrClick = {
-                                                getResult.launch(Intent(context, CameraXLivePreviewActivity::class.java))
-                                            },
-                                            onResult = { text ->
-                                                if (text.isEmpty())
-                                                {
-                                                    binding.createEnumAreaButton.backgroundTintList = defaultColorList
-                                                }
-                                                else
-                                                {
-                                                    createEnumArea( TapType.CreateEnumAreaLocation, text )
-                                                }
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-                        )
-                    }
                     else -> {}
                 }
             }
@@ -830,94 +983,24 @@ class CreateOsmEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapMa
             }
         }
 
-    fun createEnumArea( tapType: TapType, name: String )
+    fun createEnumArea( name: String )
     {
-        if (tapType == TapType.CreateEnumAreaBoundary)
-        {
-            val vertices = ArrayList<LatLon>()
-
-            var creationDate = Date().time
-
-            for (point in droppedPoints)
-            {
-                vertices.add( LatLon( creationDate++, point.latitude(), point.longitude()))
-            }
-
-            val pointList = ArrayList<ArrayList<com.mapbox.geojson.Point>>()
-            pointList.add( droppedPoints )
-
-            val latLngBounds = GeoUtils.findGeobounds(vertices)
-            val northEast = LatLon( creationDate++, latLngBounds.northeast.latitude, latLngBounds.northeast.longitude )
-            val southWest = LatLon( creationDate++, latLngBounds.southwest.latitude, latLngBounds.southwest.longitude )
-
-            val mapTileRegion = MapTileRegion( northEast, southWest, "" )
-
-            if (name.isEmpty())
-            {
-                selectedEnumArea = EnumArea( config.uuid, "", "${resources.getString(R.string.enumeration_area)} ${unsavedEnumAreas.size + 1}", "", 0, vertices, mapTileRegion )
-                unsavedEnumAreas.add( selectedEnumArea!! )
-            }
-            else
-            {
-                selectedEnumArea = EnumArea( config.uuid, "", name, "", 0, vertices, mapTileRegion )
-                unsavedEnumAreas.add( selectedEnumArea!! )
-            }
-
-            mapTileRegion.enumAreaUuid = selectedEnumArea!!.uuid
-
-            refreshMap()
-        }
-        else if (tapType == TapType.CreateEnumAreaLocation)
-        {
-            centerPoint?.let { centerPoint ->
-                createEnumAreaLocation( centerPoint, name )
-            }
-        }
-
-        if (config.studies.isNotEmpty() && config.studies.first().samplingMethod == SamplingMethod.Strata)
-        {
-            selectedEnumArea?.let { selectedEnumArea ->
-                presentStrataSelectionDialog( selectedEnumArea )
-            }
-        }
-        else
-        {
-            presentMBTilesDialog()
-        }
-    }
-
-    fun createEnumAreaLocation( centerPoint: com.mapbox.geojson.Point, name: String ) : EnumArea
-    {
-        val r_earth = 6378000.0
-        var creationDate = Date().time
-
-        var latitude  = centerPoint.latitude()  + (radius / r_earth) * (180.0 / Math.PI)
-        var longitude = centerPoint.longitude() + (radius / r_earth) * (180.0 / Math.PI) / Math.cos(latitude * Math.PI/180.0)
-        var northEast = LatLon( creationDate++, latitude, longitude )
-
-        latitude  = centerPoint.latitude()  - (radius / r_earth) * (180.0 / Math.PI)
-        longitude = centerPoint.longitude() - (radius / r_earth) * (180.0 / Math.PI) / Math.cos(latitude * Math.PI/180.0)
-        var southWest = LatLon( creationDate++, latitude, longitude )
+        currentTapType = TapType.None
 
         val vertices = ArrayList<LatLon>()
 
-        vertices.add( LatLon( creationDate++, southWest.latitude, southWest.longitude ))
-        vertices.add( LatLon( creationDate++, northEast.latitude, southWest.longitude ))
-        vertices.add( LatLon( creationDate++, northEast.latitude, northEast.longitude ))
-        vertices.add( LatLon( creationDate++, southWest.latitude, northEast.longitude ))
+        var creationDate = Date().time
 
-        val points = ArrayList<com.mapbox.geojson.Point>()
-        val pointList = ArrayList<ArrayList<com.mapbox.geojson.Point>>()
-
-        vertices.map {
-            points.add( com.mapbox.geojson.Point.fromLngLat(it.longitude, it.latitude ) )
+        droppedPointAnnotations.map { pointAnnotation ->
+            pointAnnotation?.let{ pointAnnotation ->
+                vertices.add( LatLon( creationDate++, pointAnnotation.point.latitude(), pointAnnotation.point.longitude()))
+                pointAnnotationManager?.delete( pointAnnotation )
+            }
         }
 
-        pointList.add( points )
-
         val latLngBounds = GeoUtils.findGeobounds(vertices)
-        northEast = LatLon( creationDate++, latLngBounds.northeast.latitude, latLngBounds.northeast.longitude )
-        southWest = LatLon( creationDate++, latLngBounds.southwest.latitude, latLngBounds.southwest.longitude )
+        val northEast = LatLon( 0, latLngBounds.northeast.latitude, latLngBounds.northeast.longitude )
+        val southWest = LatLon( 0, latLngBounds.southwest.latitude, latLngBounds.southwest.longitude )
 
         val mapTileRegion = MapTileRegion( northEast, southWest, "" )
 
@@ -936,14 +1019,23 @@ class CreateOsmEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapMa
 
         refreshMap()
 
-        return selectedEnumArea!!
+        if (config.studies.isNotEmpty() && config.studies.first().samplingMethod == SamplingMethod.Strata)
+        {
+            selectedEnumArea?.let { selectedEnumArea ->
+                presentStrataSelectionDialog( selectedEnumArea )
+            }
+        }
+        else
+        {
+            presentMBTilesDialog()
+        }
     }
 
     fun presentMBTilesDialog()
     {
         composableConfirmationDialogHost.show(
-            title = "",
-            message = resources.getString(R.string.attach_mbtiles_question),
+            title = resources.getString(R.string.attach_mbtiles_question),
+            message = "",
             leftButtonText = resources.getString(R.string.no),
             rightButtonText = resources.getString(R.string.yes),
             destructive = false
@@ -1037,7 +1129,7 @@ class CreateOsmEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapMa
                                                 composableDropdownDialogHost.show(title = resources.getString(R.string.select_the_strata_identifier), items) { strataSelection ->
                                                     if (strataSelection.isNotEmpty())
                                                     {
-                                                        processGeoJson( json, false,propertySelection, strataSelection )
+                                                        processGeoJson( json, false, propertySelection, strataSelection )
                                                     }
                                                     else
                                                     {
@@ -1085,7 +1177,7 @@ class CreateOsmEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapMa
                         }
                         else
                         {
-                            processGeoJson( json, false,"" )
+                            processGeoJson( json, false, "" )
                         }
                     }
                 }
@@ -1124,7 +1216,10 @@ class CreateOsmEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapMa
 
     fun finishProcessGeoJson( json: String, isLandmark: Boolean, nameKey: String, strataKey: String = "" )
     {
-        if (json.isNotEmpty())
+        if (json.isEmpty())
+        {
+        }
+        else
         {
             requireActivity().runOnUiThread {
                 composableBusyIndicatorDialogHost.show(title = resources.getString(R.string.importing_locations), message = null)
@@ -1137,6 +1232,17 @@ class CreateOsmEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapMa
                     parseGeoJson( json, isLandmark, nameKey, strataKey )
                     DAO.instance().writableDatabase.setTransactionSuccessful()
                     DAO.instance().writableDatabase.endTransaction()
+
+                    if (showCurrentLocation && unsavedEnumAreas.isNotEmpty())
+                    {
+                        requireActivity().runOnUiThread {
+                            showCurrentLocation = false
+                            binding.mapboxMapView.location.removeOnIndicatorBearingChangedListener(onIndicatorBearingChangedListener)
+                            binding.mapboxMapView.location.removeOnIndicatorPositionChangedListener(onIndicatorPositionChangedListener)
+                            binding.mapboxMapView.gestures.removeOnMoveListener(onMoveListener)
+                            binding.centerOnLocationButton.setBackgroundTintList(defaultColorList);
+                        }
+                    }
                 }
                 catch( ex: Exception)
                 {
@@ -1154,10 +1260,15 @@ class CreateOsmEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapMa
         }
     }
 
+    data class PointWithProperty( var point: Point, var property: String )
+    {
+    }
+
     fun parseGeoJson( text: String, isLandmark: Boolean, nameKey: String, strataKey: String )
     {
+        var hasBeenCentered = false
         var creationDate = Date().time
-        val points = ArrayList<edu.gtri.gpssample.fragments.create_enumeration_area.CreateEnumerationAreaFragment.PointWithProperty>()
+        val points = ArrayList<PointWithProperty>()
         val featureCollection = FeatureCollection.fromJson( text )
 
         featureCollection.forEach { feature ->
@@ -1201,7 +1312,7 @@ class CreateOsmEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapMa
 
                         val mapTileRegion = MapTileRegion( northEast, southWest, "" )
 
-                        val enumArea = EnumArea( creationDate++, config.uuid, "", name, "", 0, vertices, mapTileRegion )
+                        val enumArea = EnumArea(creationDate++,config.uuid, "", name, "", 0, vertices, mapTileRegion )
 
                         mapTileRegion.enumAreaUuid = enumArea.uuid
 
@@ -1232,10 +1343,15 @@ class CreateOsmEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapMa
                             }
                         }
 
-                        requireActivity().runOnUiThread {
-                            MapManager.instance().stopCenteringOnLocation( mapView )
-                            binding.centerOnLocationButton.setBackgroundTintList(defaultColorList);
-                            MapManager.instance().centerMap( enumArea, mapView )
+                        if (!hasBeenCentered)
+                        {
+                            hasBeenCentered = true
+                            requireActivity().runOnUiThread {
+                                MapManager.instance().stopCenteringOnLocation( binding.mapboxMapView )
+                                binding.centerOnLocationButton.setBackgroundTintList(defaultColorList);
+                                MapManager.instance().centerMap( enumArea, binding.mapboxMapView )
+                                refreshMap()
+                            }
                         }
 
                         unsavedEnumAreas.add(enumArea)
@@ -1273,12 +1389,7 @@ class CreateOsmEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapMa
                         }
 
                         val point = geometry as Point
-                        points.add(
-                            edu.gtri.gpssample.fragments.create_enumeration_area.CreateEnumerationAreaFragment.PointWithProperty(
-                                point,
-                                jsonString
-                            )
-                        )
+                        points.add( PointWithProperty( point, jsonString ))
                     }
                     else -> {}
                 }
@@ -1333,11 +1444,16 @@ class CreateOsmEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapMa
                 }
                 else
                 {
+                    if (shouldAutoEnumerateLocations)
+                    {
+                        autoEnumerate( location )
+                    }
+
                     val enumArea = findEnumAreaOfLocation( allEnumAreas, LatLng( point.point.coordinates.latitude, point.point.coordinates.longitude ))?.let { enumArea ->
                         enumArea.locations.add( location )
                     }
 
-                    if (enumArea == null && allEnumAreas.isNotEmpty())
+                    if (enumArea == null && allEnumAreas.size == 1)
                     {
                         allEnumAreas.first().locations.add( location )
                     }
@@ -1350,58 +1466,169 @@ class CreateOsmEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapMa
         }
     }
 
-    data class PointWithProperty( var point: Point, var property: String )
+    var subAddress = 0
+
+    fun autoEnumerate( location: Location )
     {
+        subAddress+= 1
+
+        val enumerationItem = EnumerationItem()
+
+        enumerationItem.enumerationIncompleteReason = ""
+        enumerationItem.enumerationState = EnumerationState.Enumerated
+        enumerationItem.enumerationNotes = ""
+        enumerationItem.enumerationDate = Date().time
+        enumerationItem.subAddress = subAddress.toString()
+        enumerationItem.locationUuid = location.uuid
+
+        if (config.studies.isEmpty())
+        {
+            config.studies.add( Study( "Study", SamplingMethod.Cluster, 10000, SampleType.NumberHouseholds ))
+        }
+
+        if (config.studies[0].fields.isEmpty())
+        {
+            val study = config.studies[0]
+            val noteField = Field( null, 1, "Note", FieldType.Note, false, false, false, false, false, false, null, null,study.uuid)
+            val textField = Field( null, 2, "Text", FieldType.Text, false, false, false, false, false, false, null, null,study.uuid)
+            val numberField = Field( null, 3, "Number", FieldType.Number, false, false, true, false, false, false, null, null,study.uuid)
+            val dateField = Field( null, 4, "Date", FieldType.Date, false, false, false, false, true, false, null, null,study.uuid)
+            val checkBoxField = Field( null, 5, "Checkbox", FieldType.Checkbox, false, false, false, false, false, false, null, null,study.uuid)
+            val dropDownField = Field( null, 6, "Dropdown", FieldType.Dropdown, false, false, false, false, false, false, null, null, study.uuid )
+
+            checkBoxField.fieldOptions.add( FieldOption("CB 1" ))
+            checkBoxField.fieldOptions.add( FieldOption("CB 2" ))
+            checkBoxField.fieldOptions.add( FieldOption("CB 3" ))
+
+            dropDownField.fieldOptions.add( FieldOption("DD 1" ))
+            dropDownField.fieldOptions.add( FieldOption("DD 2" ))
+            dropDownField.fieldOptions.add( FieldOption("DD 3" ))
+
+            config.studies[0].fields.add( noteField )
+            config.studies[0].fields.add( textField )
+            config.studies[0].fields.add( numberField )
+            config.studies[0].fields.add( dateField )
+            config.studies[0].fields.add( checkBoxField )
+            config.studies[0].fields.add( dropDownField )
+        }
+
+        var creationDate = Date().time
+
+        for (field in config.studies[0].fields)
+        {
+            val fieldData = FieldData(creationDate++, field.uuid, enumerationItem.uuid )
+
+            if (field.type == FieldType.Note)
+            {
+                fieldData.textValue = "Some Note"
+            }
+
+            if (field.type == FieldType.Text)
+            {
+                fieldData.textValue = "Some Text"
+            }
+
+            if (field.type == FieldType.Number)
+            {
+                fieldData.numberValue= 999.0
+            }
+
+            if (field.type == FieldType.Date)
+            {
+                fieldData.dateValue = Date().time
+            }
+
+            if (field.type == FieldType.Checkbox)
+            {
+                fieldData.fieldDataOptions.add( FieldDataOption( "CB 1", true ))
+                fieldData.fieldDataOptions.add( FieldDataOption( "CB 2", false ))
+                fieldData.fieldDataOptions.add( FieldDataOption( "CB 3", true ))
+            }
+
+            if (field.type == FieldType.Dropdown)
+            {
+                fieldData.dropdownIndex = 1
+                fieldData.fieldDataOptions.add( FieldDataOption( "DD 1", false ))
+                fieldData.fieldDataOptions.add( FieldDataOption( "DD 2", false ))
+                fieldData.fieldDataOptions.add( FieldDataOption( "DD 3", false ))
+            }
+
+            enumerationItem.fieldDataList.add( fieldData )
+        }
+
+        DAO.enumerationItemDAO.createOrUpdateEnumerationItem( enumerationItem, enumerationItem.version )
+    }
+
+    private val onIndicatorBearingChangedListener = OnIndicatorBearingChangedListener {
+    }
+
+    private val onIndicatorPositionChangedListener = OnIndicatorPositionChangedListener {
+        binding.mapboxMapView.getMapboxMap().setCamera(CameraOptions.Builder().center(it).build())
+        binding.mapboxMapView.gestures.focalPoint = binding.mapboxMapView.getMapboxMap().pixelForCoordinate(it)
+    }
+
+    private val onMoveListener = object : OnMoveListener {
+        override fun onMoveBegin(detector: MoveGestureDetector) {
+            onCameraTrackingDismissed()
+        }
+
+        override fun onMove(detector: MoveGestureDetector): Boolean {
+            return false
+        }
+
+        override fun onMoveEnd(detector: MoveGestureDetector) {}
+    }
+
+    private fun initLocationComponent() {
+        binding.mapboxMapView.location.apply {
+            locationPuck = createDefault2DPuck(withBearing = true)
+            puckBearingEnabled = true
+            enabled = true
+        }
+    }
+
+    private fun onCameraTrackingDismissed() {
+        binding.mapboxMapView.location.removeOnIndicatorPositionChangedListener(onIndicatorPositionChangedListener)
+        binding.mapboxMapView.location.removeOnIndicatorBearingChangedListener(onIndicatorBearingChangedListener)
+        binding.mapboxMapView.gestures.removeOnMoveListener(onMoveListener)
+    }
+
+    override fun onCameraChanged(eventData: CameraChangedEventData)
+    {
+        MapManager.setZoomLevel( binding.mapboxMapView.getMapboxMap().cameraState.zoom )
     }
 
     override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
         super.onCreateOptionsMenu(menu, inflater)
-
         inflater.inflate(R.menu.menu_map_style, menu)
-
-        val sharedPreferences: SharedPreferences = requireActivity().getSharedPreferences("default", Context.MODE_PRIVATE)
-
-        if (sharedPreferences.getBoolean( Keys.kDeveloperMode.value, false ))
-        {
-            menu.findItem(R.id.auto_create_ea).isVisible = true
-        }
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean
     {
-        binding.mapOverlayView.visibility = View.GONE
-
         when (item.itemId)
         {
-            R.id.auto_create_ea ->
-            {
-                binding.mapOverlayView.visibility = View.VISIBLE
-                currentTapType = TapType.AutoCreateEnumArea
-                Toast.makeText(requireActivity().applicationContext, resources.getString(R.string.tap_the_map), Toast.LENGTH_SHORT).show()
-            }
-
             R.id.mapbox_streets ->
             {
-                mapStyle = Style.MAPBOX_STREETS
+                val mapStyle = Style.MAPBOX_STREETS
                 val sharedPreferences: SharedPreferences = requireActivity().getSharedPreferences("default", 0)
                 val editor = sharedPreferences.edit()
                 editor.putString( Keys.kMapStyle.value, mapStyle )
                 editor.commit()
 
-                MapManager.instance().selectMap( requireActivity(), config, binding.osmMapView, binding.mapboxMapView, binding.northUpImageView, null ) { mapView ->
+                TileServer.loadMapboxStyle( requireActivity(), binding.mapboxMapView.getMapboxMap()) {
                     refreshMap()
                 }
             }
 
             R.id.satellite_streets ->
             {
-                mapStyle = Style.SATELLITE_STREETS
+                val mapStyle = Style.SATELLITE_STREETS
                 val sharedPreferences: SharedPreferences = requireActivity().getSharedPreferences("default", 0)
                 val editor = sharedPreferences.edit()
                 editor.putString( Keys.kMapStyle.value, mapStyle )
                 editor.commit()
 
-                MapManager.instance().selectMap( requireActivity(), config, binding.osmMapView, binding.mapboxMapView, binding.northUpImageView, null ) { mapView ->
+                TileServer.loadMapboxStyle( requireActivity(), binding.mapboxMapView.getMapboxMap()) {
                     refreshMap()
                 }
             }
@@ -1441,14 +1668,14 @@ class CreateOsmEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapMa
             if (TileServer.fileExists( requireActivity(), uri ))
             {
                 TileServer.startServer( requireActivity(), null, filePath, binding.mapboxMapView.getMapboxMap()) {
-//                    refreshMap()
+                    refreshMap()
                     TileServer.centerMap( binding.mapboxMapView.getMapboxMap(), MapManager.zoomLevel() )
                 }
             }
             else
             {
                 TileServer.startServer( requireActivity(), uri, "", binding.mapboxMapView.getMapboxMap()) {
-//                    refreshMap()
+                    refreshMap()
                     TileServer.centerMap( binding.mapboxMapView.getMapboxMap(), MapManager.zoomLevel() )
                 }
             }
@@ -1461,26 +1688,12 @@ class CreateOsmEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapMa
         }
     }
 
-//    override fun didMakeSelection( selection: String, tag: Int )
-//    {
-//        val mbTilesPath = activity!!.cacheDir.toString() + "/" + selection
-//
-//        selectedEnumArea?.let {
-//            it.mbTilesPath = mbTilesPath
-//            val mbtilesFile = File( mbTilesPath )
-//            it.mbTilesSize = mbtilesFile.length()
-//            selectedEnumArea = null
-//        }
-//
-//        TileServer.startServer( mbTilesPath )
-//
-//        MapManager.instance().selectMap( activity!!, config, binding.osmMapView, binding.mapboxMapView, binding.northUpImageView, null ) { mapView ->
-//            refreshMap()
-//        }
-//    }
-
     override fun onDestroyView()
     {
+        binding.mapboxMapView.location.removeOnIndicatorBearingChangedListener(onIndicatorBearingChangedListener)
+        binding.mapboxMapView.location.removeOnIndicatorPositionChangedListener(onIndicatorPositionChangedListener)
+        binding.mapboxMapView.gestures.removeOnMoveListener(onMoveListener)
+
         _binding = null
 
         super.onDestroyView()

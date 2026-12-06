@@ -51,13 +51,14 @@ import kotlinx.coroutines.withContext
 import org.osmdroid.views.MapView
 import java.util.UUID
 import android.graphics.Rect
+import android.util.Log
 import android.view.Gravity
 import android.widget.FrameLayout
 import android.view.ViewTreeObserver
 import android.view.inputmethod.InputMethodManager
 import androidx.collection.emptyLongSet
 
-class CreateConfigurationFragment : Fragment(), View.OnTouchListener
+class CreateConfigurationFragment : Fragment()
 {
     private var _binding: FragmentCreateConfigurationBinding? = null
     private val binding get() = _binding!!
@@ -65,21 +66,19 @@ class CreateConfigurationFragment : Fragment(), View.OnTouchListener
     private lateinit var sharedViewModel : ConfigurationViewModel
     private lateinit var manageStudiesAdapter: ManageStudiesAdapter
     private lateinit var composableNotificationDialogHost: ComposableNotificationDialogHost
-
-    private var guidanceStep by mutableStateOf(0)
     private var guidanceVisible by mutableStateOf(true)
     private var nameTextWatcher: TextWatcher? = null
     private var passwordTextWatcher: TextWatcher? = null
-    private val configurationGuidanceSteps = 3
-
+    private val configurationGuidanceSteps = 5
     private val guidanceTargetRect = Rect()
-
-    private val guidanceCardGap = 12
-    private val guidanceScreenMargin = 12
+    private val guidanceCardGap = 10
 
     override fun onCreate(savedInstanceState: Bundle?)
     {
         super.onCreate(savedInstanceState)
+
+        wizardMode = arguments?.getBoolean(Keys.kWizardMode.value, false) ?: false
+
         val vm : ConfigurationViewModel by activityViewModels()
         sharedViewModel = vm
     }
@@ -112,8 +111,6 @@ class CreateConfigurationFragment : Fragment(), View.OnTouchListener
         binding.dialogComposeView.setContent {
             composableNotificationDialogHost.Content()
         }
-
-        wizardMode = arguments?.getBoolean(Keys.kWizardMode.value, false) ?: false
 
         if (wizardMode) {
             val screenHeight = resources.displayMetrics.heightPixels
@@ -208,7 +205,9 @@ class CreateConfigurationFragment : Fragment(), View.OnTouchListener
             override fun onNothingSelected(parent: AdapterView<*>) {}
         }
 
-        binding.mapOverlayView.setOnTouchListener(this)
+        binding.mapOverlayView.setOnClickListener {
+            binding.addEnumerationAreaButton.performClick()
+        }
 
         sharedViewModel.currentConfiguration?.value?.let { config ->
             binding.mapEngineSpinner.setSelection(config.mapEngineIndex)
@@ -294,9 +293,30 @@ class CreateConfigurationFragment : Fragment(), View.OnTouchListener
             }
         }
 
+        binding.addEnumerationAreaButton.setOnClickListener {
+            binding.progressOverlayView.visibility = View.VISIBLE
+
+            sharedViewModel.currentConfiguration?.value?.let { config ->
+                if (config.enumAreas.isEmpty())
+                {
+                    config.enumAreas = DAO.enumAreaDAO.getEnumAreas( config )
+                }
+            }
+
+            binding.progressOverlayView.visibility = View.GONE
+
+            val bundle = Bundle()
+            bundle.putBoolean( Keys.kEditMode.value, true )
+            bundle.putBoolean( Keys.kWizardMode.value, wizardMode )
+
+            findNavController().navigate(R.id.action_navigate_to_CreateEnumerationAreaFragment,bundle)
+        }
+
         binding.addStudyButton.setOnClickListener{
+            val bundle = Bundle()
+            bundle.putBoolean( Keys.kWizardMode.value, wizardMode )
             sharedViewModel.createStudyModel.createNewStudy()
-            findNavController().navigate(R.id.action_navigate_to_CreateStudyFragment)
+            findNavController().navigate(R.id.action_navigate_to_CreateStudyFragment,bundle)
         }
 
         manageStudiesAdapter = ManageStudiesAdapter(listOf<Study>())
@@ -325,46 +345,6 @@ class CreateConfigurationFragment : Fragment(), View.OnTouchListener
     {
         sharedViewModel.createStudyModel.setCurrentStudy(study)
         findNavController().navigate(R.id.action_navigate_to_CreateStudyFragment)
-    }
-
-    override fun onTouch(view: View?, motionEvent: MotionEvent?): Boolean
-    {
-        motionEvent?.let {
-            if (it.action == MotionEvent.ACTION_UP) {
-                val bundle = Bundle()
-                bundle.putBoolean( Keys.kEditMode.value, true )
-                sharedViewModel.currentConfiguration?.value?.let { config ->
-
-                    binding.mapOverlayView.visibility = View.VISIBLE
-
-                    viewLifecycleOwner.lifecycleScope.launch {
-                        withContext(Dispatchers.IO)
-                        {
-                            if (config.enumAreas.isEmpty())
-                            {
-                                config.enumAreas = DAO.enumAreaDAO.getEnumAreas( config )
-                            }
-                        }
-
-                        // back on the main thread...
-                        binding.mapOverlayView.visibility = View.GONE
-
-                        if (config.mapEngineIndex == MapEngine.OpenStreetMap.value)
-                        {
-                            findNavController().navigate(R.id.action_navigate_to_CreateOsmEnumerationAreaFragment, bundle)
-                        }
-                        else if (config.mapEngineIndex == MapEngine.MapBox.value)
-                        {
-                            findNavController().navigate(R.id.action_navigate_to_CreateEnumerationAreaFragment, bundle)
-                        }
-                    }
-                }
-            }
-        }
-
-        view?.performClick()
-
-        return true
     }
 
     private fun setConfigurationControlsEnabled(enabled: Boolean)
@@ -445,10 +425,20 @@ class CreateConfigurationFragment : Fragment(), View.OnTouchListener
 
     private fun getCurrentGuidanceTarget(): View?
     {
-        return when (guidanceStep) {
+        if (sharedViewModel.guidanceStep == 5)
+        {
+            binding.guidanceScrollSpacer.layoutParams = binding.guidanceScrollSpacer.layoutParams.apply {
+                height = 0
+            }
+        }
+        
+        return when (sharedViewModel.guidanceStep) {
             0 -> binding.configNameLayout
             1 -> binding.mapEngineLayout
             2 -> binding.encryptionPasswordLayout
+            3 -> binding.enumerationAreaLayout
+            4 -> binding.studyLayout
+            5 -> binding.saveButton
             else -> null
         }
     }
@@ -463,11 +453,14 @@ class CreateConfigurationFragment : Fragment(), View.OnTouchListener
 
         setConfigurationControlsEnabled(false)
 
-        when (guidanceStep)
+        when (sharedViewModel.guidanceStep)
         {
             0 -> binding.configNameEditText.isEnabled = true
             1 -> binding.mapEngineSpinner.isEnabled = true
             2 -> binding.encryptionPasswordEditText.isEnabled = true
+            3 -> binding.addEnumerationAreaButton.isEnabled = true
+            4 -> binding.addStudyButton.isEnabled = true
+            5 -> binding.saveButton.isEnabled = true
             else -> setConfigurationControlsEnabled(true)
         }
     }
@@ -552,28 +545,36 @@ class CreateConfigurationFragment : Fragment(), View.OnTouchListener
             if (guidanceVisible)
             {
                 GuidedSetupCard(
-                    title = when (guidanceStep) {
-                        0 -> "Name your configuration"
+                    title = when (sharedViewModel.guidanceStep) {
+                        0 -> "Name your Configuration"
                         1 -> "Select a Map Engine"
                         2 -> "Set an Encryption Password"
-                        else -> "Configuration Setup"
-                    },
-                    description = when (guidanceStep) {
-                        0 -> "Enter a name that will help you identify this configuration later."
-                        1 -> "Choose the map engine you want to use."
-                        2 -> "Enter an encryption password for your configuration."
+                        3 -> "Create the Enumeration Area"
+                        4 -> "Create the Study"
+                        5 -> "Save your Configuration"
                         else -> ""
                     },
-                    progress = "Configuration setup • ${guidanceStep + 1} of $configurationGuidanceSteps",
-                    nextEnabled = when (guidanceStep) {
+                    description = when (sharedViewModel.guidanceStep) {
+                        0 -> "Enter a name that will help you identify this Configuration later."
+                        1 -> "Choose the Map Engine you want to use."
+                        2 -> "Enter an encryption password for your Configuration."
+                        3 -> "Tap the + button to begin the creation of your Enumeration Area."
+                        4 -> "Tap the + button to begin the creation of your Study."
+                        5 -> "Tap the Save button to save your Configuration."
+                        else -> ""
+                    },
+                    progress = "Configuration setup • ${sharedViewModel.guidanceStep + 1} of $configurationGuidanceSteps",
+                    showPrevButton = sharedViewModel.guidanceStep > 0,
+                    showNextButton = sharedViewModel.guidanceStep != 3 && sharedViewModel.guidanceStep != 4,
+                    nextEnabled = when (sharedViewModel.guidanceStep) {
                         0 -> configurationNameValid
                         2 -> passwordValid
                         else -> true
                     },
                     onNext = {
-                        if (guidanceStep < configurationGuidanceSteps - 1)
+                        if (sharedViewModel.guidanceStep < configurationGuidanceSteps - 1)
                         {
-                            guidanceStep++
+                            sharedViewModel.guidanceStep++
                             showGuidanceStep()
                         }
                         else
@@ -582,9 +583,9 @@ class CreateConfigurationFragment : Fragment(), View.OnTouchListener
                         }
                     },
                     onPrevious = {
-                        if (guidanceStep > 0)
+                        if (sharedViewModel.guidanceStep > 0)
                         {
-                            guidanceStep--
+                            sharedViewModel.guidanceStep--
                             showGuidanceStep()
                         }
                     },
@@ -635,6 +636,7 @@ class CreateConfigurationFragment : Fragment(), View.OnTouchListener
 
         imm.hideSoftInputFromWindow(binding.root.windowToken, 0)
 
+        wizardMode = false
         guidanceVisible = false
 
         binding.guidedSetupSpotlight.clearTarget()

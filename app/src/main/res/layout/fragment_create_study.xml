@@ -16,286 +16,320 @@
             type="edu.gtri.gpssample.fragments.create_study.CreateStudyFragment" />
     </data>
 
-    <LinearLayout
-        android:id="@+id/fragment_root_layout"
-        android:orientation="vertical"
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
-        <FrameLayout
-            android:id="@+id/titleBarLayout"
-            android:background="@color/primary"
-            android:layout_width="match_parent"
-            android:layout_height="50dp">
-
-            <ImageView
-                android:visibility="gone"
-                android:id="@+id/edit_image_view"
-                android:layout_marginStart="10dp"
-                android:layout_marginTop="5dp"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:layout_gravity="start"
-                app:srcCompat="@drawable/edit_white"/>
-
-            <ImageView
-                android:id="@+id/delete_image_view"
-                android:layout_marginTop="5dp"
-                android:layout_marginEnd="10dp"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:layout_gravity="end"
-                app:srcCompat="@drawable/delete_white"/>
-        </FrameLayout>
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="30dp"
-            android:layout_marginTop="20dp"
-            android:layout_marginStart="20dp"
-            android:layout_marginEnd="20dp"
-            android:gravity="start|center_vertical"
-            android:textAlignment="viewStart"
-            android:text="@string/study_name"
-            android:textSize="17sp"
-            android:textColor="@color/primary_textcolor" />
-
-        <EditText
-            android:id="@+id/study_name_edit_text"
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:layout_marginStart="20dp"
-            android:layout_marginEnd="20dp"
-            android:hint="@string/enter_study_name"
-            android:textAlignment="viewStart"
-            android:imeOptions="actionDone"
-            android:inputType="textCapWords"
-            android:text="@={viewModel.createStudyModel.currentStudy.name}" />
-
         <LinearLayout
-            android:orientation="horizontal"
-            android:layout_marginTop="20dp"
-            android:layout_marginStart="20dp"
-            android:layout_width="match_parent"
-            android:layout_height="50dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:gravity="center_vertical"
-                android:text="@string/sampling_method"
-                android:textColor="@color/primary_textcolor"
-                android:textSize="17sp"
-                android:textStyle="normal" />
-
-            <ImageView
-                android:id="@+id/sampling_method_tip"
-                android:layout_width="50dp"
-                android:layout_height="50dp"
-                android:padding="15dp"
-                android:layout_margin="0dp"
-                app:srcCompat="@drawable/info2" />
-        </LinearLayout>
-
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:layout_marginTop="10dp"
-            android:layout_marginStart="20dp"
-            android:layout_marginEnd="20dp"
-            android:background="@drawable/spinner_frame">
-
-            <Spinner
-                android:id="@+id/sampling_method_spinner"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:textAlignment="viewStart"
-                android:entries="@{viewModel.createStudyModel.samplingMethods}"
-                android:selectedItemPosition="@={viewModel.createStudyModel.samplingMethodPosition}"
-                android:onItemSelected="@{viewModel.createStudyModel::onSamplingMethodSelected}"
-                android:contentDescription="@string/sampling_method"/>
-        </FrameLayout>
-
-        <LinearLayout
+            android:id="@+id/fragment_root_layout"
             android:orientation="vertical"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:visibility="@{viewModel.createStudyModel.sampleTypesVisibility ? View.VISIBLE : View.GONE}">
+            android:layout_height="match_parent">
 
-            <TextView
-                android:id="@+id/sample_size_text_view"
-                android:layout_width="match_parent"
-                android:layout_height="50dp"
-                android:layout_marginTop="20dp"
-                android:layout_marginStart="20dp"
-                android:layout_marginEnd="20dp"
-                android:gravity="start|center_vertical"
-                android:textAlignment="viewStart"
-                android:textSize="17sp"
-                android:textColor="@color/primary_textcolor"
-                android:visibility="@{viewModel.createStudyModel.sampleTypesVisibility ? View.VISIBLE : View.GONE}" />
-
-            <LinearLayout
-                android:id="@+id/sample_size_layout"
-                android:orientation="horizontal"
-                android:layout_width="match_parent"
-                android:layout_height="50dp"
-                android:visibility="@{viewModel.createStudyModel.sampleTypesVisibility ? View.VISIBLE : View.GONE}">
-
-                <EditText
-                    android:id="@+id/sample_size_edit_text"
-                    android:gravity="center"
-                    android:inputType="number"
-                    android:imeOptions="actionDone"
-                    android:layout_width="140dp"
-                    android:layout_height="match_parent"
-                    android:layout_marginStart="20dp"
-                    android:text="@={viewModel.createStudyModel.currentSampleSize}"
-                    android:visibility="@{viewModel.createStudyModel.sampleTypesVisibility ? View.VISIBLE : View.GONE}" />
-
-                <FrameLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:layout_marginTop="10dp"
-                    android:layout_marginStart="20dp"
-                    android:layout_marginEnd="20dp"
-                    android:background="@drawable/spinner_frame"
-                    android:visibility="@{viewModel.createStudyModel.sampleTypesVisibility ? View.VISIBLE : View.GONE}">
-
-                    <Spinner
-                        android:id="@+id/sampling_type_spinner"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:textAlignment="viewStart"
-                        android:entries="@{viewModel.createStudyModel.SampleTypes}"
-                        android:selectedItemPosition="@={viewModel.createStudyModel.samplingTypePosition}"
-                        android:onItemSelected="@{viewModel.createStudyModel::onSampleTypeSelected}"
-                        android:contentDescription="@string/sampling_type"/>
-                </FrameLayout>
-            </LinearLayout>
-        </LinearLayout>
-
-        <LinearLayout
-            android:orientation="vertical"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:visibility="@{viewModel.createStudyModel.structureVisibility ? View.VISIBLE : View.GONE}">
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="50dp"
-                android:layout_marginTop="20dp"
-                android:layout_marginStart="20dp"
-                android:layout_marginEnd="20dp"
-                android:gravity="start|center_vertical"
-                android:textAlignment="viewStart"
-                android:text="@string/max_number_of_replacements"
-                android:textSize="17sp"
-                android:textColor="@color/primary_textcolor"/>
-
-            <LinearLayout
-                android:orientation="horizontal"
+            <FrameLayout
+                android:id="@+id/titleBarLayout"
+                android:background="@color/primary"
                 android:layout_width="match_parent"
                 android:layout_height="50dp">
 
-                <EditText
-                    android:id="@+id/max_replacement_edit_text"
-                    android:gravity="center"
-                    android:inputType="number"
-                    android:imeOptions="actionDone"
-                    android:layout_width="140dp"
-                    android:layout_height="match_parent"
+                <ImageView
+                    android:visibility="gone"
+                    android:id="@+id/edit_image_view"
+                    android:layout_marginStart="10dp"
+                    android:layout_marginTop="5dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="start"
+                    app:srcCompat="@drawable/edit_white"/>
+
+                <ImageView
+                    android:id="@+id/delete_image_view"
+                    android:layout_marginTop="5dp"
+                    android:layout_marginEnd="10dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="end"
+                    app:srcCompat="@drawable/delete_white"/>
+            </FrameLayout>
+
+            <LinearLayout
+                android:id="@+id/study_name_layout"
+                android:orientation="vertical"
+                android:layout_marginTop="20dp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="30dp"
+                    android:layout_marginTop="0dp"
                     android:layout_marginStart="20dp"
-                    android:text="@={viewModel.createStudyModel.maxReplacementsText}"/>
+                    android:layout_marginEnd="20dp"
+                    android:gravity="start|center_vertical"
+                    android:textAlignment="viewStart"
+                    android:text="@string/study_name"
+                    android:textSize="17sp"
+                    android:textColor="@color/primary_textcolor" />
+
+                <EditText
+                    android:id="@+id/study_name_edit_text"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:layout_marginStart="20dp"
+                    android:layout_marginEnd="20dp"
+                    android:hint="@string/enter_study_name"
+                    android:textAlignment="viewStart"
+                    android:imeOptions="actionDone"
+                    android:inputType="textCapWords"
+                    android:text="@={viewModel.createStudyModel.currentStudy.name}" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/sampling_method_layout"
+                android:orientation="vertical"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <LinearLayout
+                    android:orientation="horizontal"
+                    android:layout_marginTop="20dp"
+                    android:layout_marginStart="20dp"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent"
+                        android:gravity="center_vertical"
+                        android:text="@string/sampling_method"
+                        android:textColor="@color/primary_textcolor"
+                        android:textSize="17sp"
+                        android:textStyle="normal" />
+
+                    <ImageView
+                        android:id="@+id/sampling_method_tip"
+                        android:layout_width="50dp"
+                        android:layout_height="50dp"
+                        android:padding="15dp"
+                        android:layout_margin="0dp"
+                        app:srcCompat="@drawable/info2" />
+                </LinearLayout>
 
                 <FrameLayout
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
+                    android:layout_height="50dp"
                     android:layout_marginTop="10dp"
                     android:layout_marginStart="20dp"
                     android:layout_marginEnd="20dp"
                     android:background="@drawable/spinner_frame">
 
                     <Spinner
+                        android:id="@+id/sampling_method_spinner"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:textAlignment="viewStart"
-                        android:entries="@{viewModel.createStudyModel.SampleTypes}"
-                        android:selectedItemPosition="@={viewModel.createStudyModel.samplingTypePosition}"
-                        android:onItemSelected="@{viewModel.createStudyModel::onSampleTypeSelected}"
-                        android:contentDescription="@string/sampling_type"/>
+                        android:entries="@{viewModel.createStudyModel.samplingMethods}"
+                        android:selectedItemPosition="@={viewModel.createStudyModel.samplingMethodPosition}"
+                        android:onItemSelected="@{viewModel.createStudyModel::onSamplingMethodSelected}"
+                        android:contentDescription="@string/sampling_method"/>
                 </FrameLayout>
             </LinearLayout>
-        </LinearLayout>
-        
-        <LinearLayout
-            android:orientation="horizontal"
-            android:layout_marginTop="20dp"
-            android:layout_marginStart="20dp"
-            android:layout_width="match_parent"
-            android:layout_height="50dp">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:gravity="center_vertical"
-                android:text="@string/collection_app"
-                android:textColor="@color/primary_textcolor"
-                android:textSize="17sp"
-                android:textStyle="normal" />
-
-            <ImageView
-                android:id="@+id/collection_app_tip"
-                android:layout_width="50dp"
-                android:layout_height="50dp"
-                android:padding="15dp"
-                android:layout_margin="0dp"
-                app:srcCompat="@drawable/info2" />
-        </LinearLayout>
-
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:layout_marginTop="10dp"
-            android:layout_marginStart="20dp"
-            android:layout_marginEnd="20dp"
-            android:background="@drawable/spinner_frame">
-
-            <Spinner
-                android:id="@+id/collection_app_spinner"
+            <LinearLayout
+                android:id="@+id/sample_size_guided_layout"
+                android:orientation="vertical"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:textAlignment="viewStart"
-                android:contentDescription="@string/collection_app"/>
-        </FrameLayout>
+                android:layout_height="wrap_content"
+                android:visibility="@{viewModel.createStudyModel.sampleTypesVisibility ? View.VISIBLE : View.GONE}">
 
-        <Button
-            android:id="@+id/primary_sample_button"
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:layout_marginTop="20dp"
-            android:layout_marginBottom="10dp"
-            android:layout_marginStart="20dp"
-            android:layout_marginEnd="20dp"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:text="@string/primary_sample" />
+                <TextView
+                    android:id="@+id/sample_size_text_view"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:layout_marginTop="20dp"
+                    android:layout_marginStart="20dp"
+                    android:layout_marginEnd="20dp"
+                    android:gravity="start|center_vertical"
+                    android:textAlignment="viewStart"
+                    android:textSize="17sp"
+                    android:textColor="@color/primary_textcolor"
+                    android:visibility="@{viewModel.createStudyModel.sampleTypesVisibility ? View.VISIBLE : View.GONE}" />
 
-        <Button
-            android:id="@+id/save_button"
+                <LinearLayout
+                    android:id="@+id/sample_size_layout"
+                    android:orientation="horizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:visibility="@{viewModel.createStudyModel.sampleTypesVisibility ? View.VISIBLE : View.GONE}">
+
+                    <EditText
+                        android:id="@+id/sample_size_edit_text"
+                        android:gravity="center"
+                        android:inputType="number"
+                        android:imeOptions="actionDone"
+                        android:layout_width="140dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginStart="20dp"
+                        android:text="@={viewModel.createStudyModel.currentSampleSize}"
+                        android:visibility="@{viewModel.createStudyModel.sampleTypesVisibility ? View.VISIBLE : View.GONE}" />
+
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:layout_marginTop="10dp"
+                        android:layout_marginStart="20dp"
+                        android:layout_marginEnd="20dp"
+                        android:background="@drawable/spinner_frame"
+                        android:visibility="@{viewModel.createStudyModel.sampleTypesVisibility ? View.VISIBLE : View.GONE}">
+
+                        <Spinner
+                            android:id="@+id/sampling_type_spinner"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:textAlignment="viewStart"
+                            android:entries="@{viewModel.createStudyModel.SampleTypes}"
+                            android:selectedItemPosition="@={viewModel.createStudyModel.samplingTypePosition}"
+                            android:onItemSelected="@{viewModel.createStudyModel::onSampleTypeSelected}"
+                            android:contentDescription="@string/sampling_type"/>
+                    </FrameLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:orientation="vertical"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="@{viewModel.createStudyModel.structureVisibility ? View.VISIBLE : View.GONE}">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:layout_marginTop="20dp"
+                    android:layout_marginStart="20dp"
+                    android:layout_marginEnd="20dp"
+                    android:gravity="start|center_vertical"
+                    android:textAlignment="viewStart"
+                    android:text="@string/max_number_of_replacements"
+                    android:textSize="17sp"
+                    android:textColor="@color/primary_textcolor"/>
+
+                <LinearLayout
+                    android:orientation="horizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp">
+
+                    <EditText
+                        android:id="@+id/max_replacement_edit_text"
+                        android:gravity="center"
+                        android:inputType="number"
+                        android:imeOptions="actionDone"
+                        android:layout_width="140dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginStart="20dp"
+                        android:text="@={viewModel.createStudyModel.maxReplacementsText}"/>
+
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:layout_marginTop="10dp"
+                        android:layout_marginStart="20dp"
+                        android:layout_marginEnd="20dp"
+                        android:background="@drawable/spinner_frame">
+
+                        <Spinner
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:textAlignment="viewStart"
+                            android:entries="@{viewModel.createStudyModel.SampleTypes}"
+                            android:selectedItemPosition="@={viewModel.createStudyModel.samplingTypePosition}"
+                            android:onItemSelected="@{viewModel.createStudyModel::onSampleTypeSelected}"
+                            android:contentDescription="@string/sampling_type"/>
+                    </FrameLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:orientation="horizontal"
+                android:layout_marginTop="20dp"
+                android:layout_marginStart="20dp"
+                android:layout_width="match_parent"
+                android:layout_height="50dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:gravity="center_vertical"
+                    android:text="@string/collection_app"
+                    android:textColor="@color/primary_textcolor"
+                    android:textSize="17sp"
+                    android:textStyle="normal" />
+
+                <ImageView
+                    android:id="@+id/collection_app_tip"
+                    android:layout_width="50dp"
+                    android:layout_height="50dp"
+                    android:padding="15dp"
+                    android:layout_margin="0dp"
+                    app:srcCompat="@drawable/info2" />
+            </LinearLayout>
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginTop="10dp"
+                android:layout_marginStart="20dp"
+                android:layout_marginEnd="20dp"
+                android:background="@drawable/spinner_frame">
+
+                <Spinner
+                    android:id="@+id/collection_app_spinner"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:textAlignment="viewStart"
+                    android:contentDescription="@string/collection_app"/>
+            </FrameLayout>
+
+            <Button
+                android:id="@+id/primary_sample_button"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginTop="20dp"
+                android:layout_marginBottom="10dp"
+                android:layout_marginStart="20dp"
+                android:layout_marginEnd="20dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="@string/primary_sample" />
+
+            <Button
+                android:id="@+id/save_button"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginTop="10dp"
+                android:layout_marginBottom="20dp"
+                android:layout_marginStart="20dp"
+                android:layout_marginEnd="20dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="@string/save" />
+        </LinearLayout>
+
+        <edu.gtri.gpssample.guided_setup.SpotlightOverlayView
+            android:id="@+id/guided_setup_spotlight"
             android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:layout_marginTop="10dp"
-            android:layout_marginBottom="20dp"
-            android:layout_marginStart="20dp"
-            android:layout_marginEnd="20dp"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:text="@string/save" />
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+
+        <androidx.compose.ui.platform.ComposeView
+            android:id="@+id/guided_setup_compose_view"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|start"
+            android:visibility="gone" />
 
         <androidx.compose.ui.platform.ComposeView
             android:id="@+id/dialog_compose_view"
             android:layout_width="0dp"
             android:layout_height="0dp" />
-    </LinearLayout>
+    </FrameLayout>
 </layout>

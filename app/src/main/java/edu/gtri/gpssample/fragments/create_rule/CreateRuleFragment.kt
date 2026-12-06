@@ -7,12 +7,21 @@
 
 package edu.gtri.gpssample.fragments.create_rule
 
+import android.content.Context
+import android.graphics.Rect
 import android.os.Bundle
+import android.text.Editable
 import android.text.InputType
+import android.text.TextWatcher
 import android.view.*
+import android.view.inputmethod.InputMethodManager
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
+import android.widget.FrameLayout
 import android.widget.Toast
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
@@ -25,6 +34,7 @@ import edu.gtri.gpssample.constants.*
 import edu.gtri.gpssample.database.models.*
 import edu.gtri.gpssample.databinding.FragmentCreateRuleBinding
 import edu.gtri.gpssample.fragments.add_household.CheckboxOptionAdapter
+import edu.gtri.gpssample.guided_setup.GuidedSetupCard
 import edu.gtri.gpssample.ui.compose.ComposableConfirmationDialogHost
 import edu.gtri.gpssample.ui.compose.ComposableDatePickerDialogHost
 import edu.gtri.gpssample.ui.compose.ComposableNotificationDialogHost
@@ -42,13 +52,17 @@ class CreateRuleFragment : Fragment()
     private lateinit var composableConfirmationDialogHost: ComposableConfirmationDialogHost
     private lateinit var composableNotificationDialogHost: ComposableNotificationDialogHost
     private var fieldList = ArrayList<Field>()
+    private var wizardMode = false
 
     override fun onCreate(savedInstanceState: Bundle?)
     {
         super.onCreate(savedInstanceState)
+
         val vm : ConfigurationViewModel by activityViewModels()
         sharedViewModel = vm
         sharedViewModel.createRuleModel.fragment = this
+
+        wizardMode = arguments?.getBoolean(Keys.kWizardMode.value, false) ?: false
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle? ): View?
@@ -360,6 +374,7 @@ class CreateRuleFragment : Fragment()
                     }
 
                     binding.cancelButton.setOnClickListener {
+                        sharedViewModel.primarySampleGuidanceStep++
                         findNavController().popBackStack()
                     }
 
@@ -452,10 +467,16 @@ class CreateRuleFragment : Fragment()
                             sharedViewModel.addPrimaryRule()
                         }
 
+                        sharedViewModel.primarySampleGuidanceStep++
                         findNavController().popBackStack()
                     }
                 }
             }
+        }
+
+        if (wizardMode)
+        {
+            setupGuidance()
         }
     }
 
@@ -511,8 +532,227 @@ class CreateRuleFragment : Fragment()
         }
     }
 
+    private var guidanceStep by mutableStateOf(0)
+    private val guidanceSteps = 5
+    private var guidanceVisible = false
+    private val guidanceCardGap = 10
+    private val guidanceScreenMargin = 10
+    private val guidanceTargetRect = Rect()
+    private var nameTextWatcher: TextWatcher? = null
+    private var nameValid by mutableStateOf(false)
+    private fun nameIsValid(): Boolean
+    {
+        return !binding.nameEditText.text.toString().trim().isEmpty()
+    }
+
+    private fun setupGuidance()
+    {
+        guidanceVisible = true
+        binding.guidedSetupSpotlight.visibility = View.VISIBLE
+        binding.guidedSetupComposeView.visibility = View.VISIBLE
+
+        binding.guidedSetupComposeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+
+        nameValid = nameIsValid()
+
+        updateGuidancePosition()
+        updateGuidanceInteractionState()
+
+        binding.guidedSetupComposeView.setContent {
+            GuidedSetupCard(
+                title = when (guidanceStep) {
+                    0 -> "Name your Rule"
+                    1 -> "Select the Field"
+                    2 -> "Select the Rule Operator"
+                    3 -> "Select the Field Value"
+                    4 -> "Save your Field"
+                    else -> ""
+                },
+                description = when (guidanceStep) {
+                    0 -> "Enter the Name of your Rule."
+                    1 -> "Select the Field for this Rule"
+                    2 -> "Select the Operator for this Rule."
+                    3 -> "Select the Field Value for this Rule."
+                    4 -> "Tap the Save button to save your Field."
+                    else -> ""
+                },
+                progress = "Rule setup • ${guidanceStep + 1} of $guidanceSteps",
+                showSkipButton = true,
+                showPrevButton = guidanceStep > 0,
+                showNextButton = guidanceStep < 4,
+                nextEnabled = when (guidanceStep) {
+                    0 -> nameValid
+                    else -> true
+                },
+                onNext = {
+                    if (guidanceStep < guidanceSteps - 1)
+                    {
+                        guidanceStep++
+                        updateGuidancePosition()
+                        updateGuidanceInteractionState()
+
+                        if (guidanceStep == 4)
+                        {
+                            val imm = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+                            imm.hideSoftInputFromWindow(binding.root.windowToken, 0)
+                        }
+                    }
+                    else
+                    {
+                        dismissGuidance()
+                    }
+                },
+                onPrevious = {
+                    if (guidanceStep > 0)
+                    {
+                        guidanceStep--
+                        updateGuidancePosition()
+                        updateGuidanceInteractionState()
+                    }
+                },
+                onSkip = {
+                    dismissGuidance()
+                }
+            )
+        }
+
+        binding.guidedSetupComposeView.visibility = View.VISIBLE
+
+        nameTextWatcher = object : TextWatcher
+        {
+            override fun afterTextChanged(s: Editable?) {}
+
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int)
+            {
+                nameValid = !s.toString().trim().isEmpty()
+            }
+        }
+
+        binding.nameEditText.addTextChangedListener(nameTextWatcher)
+
+        binding.guidedSetupComposeView.post {
+            updateGuidancePosition()
+        }
+    }
+
+    private fun getCurrentGuidanceTarget(): View? {
+        return when (guidanceStep) {
+            0 -> binding.ruleNameLayout
+            1 -> binding.fieldLayout
+            2 -> binding.operatorLayout
+            3 -> binding.valueLayout
+            4 -> binding.saveButton
+            else -> null
+        }
+    }
+
+    private fun setConfigurationControlsEnabled(enabled: Boolean)
+    {
+    }
+
+    private fun updateGuidanceInteractionState()
+    {
+        if (!guidanceVisible)
+        {
+            setConfigurationControlsEnabled(true)
+            return
+        }
+
+        setConfigurationControlsEnabled(false)
+
+        when (guidanceStep)
+        {
+            0 -> null
+            else -> setConfigurationControlsEnabled(true)
+        }
+    }
+
+    private fun updateGuidancePosition()
+    {
+        if (!guidanceVisible || !wizardMode) return
+
+        val root = binding.root as FrameLayout
+        val spotlight = binding.guidedSetupSpotlight
+        val card = binding.guidedSetupComposeView
+
+        val target = getCurrentGuidanceTarget()
+
+        if (target == null || !target.getGlobalVisibleRect(guidanceTargetRect)) {
+            spotlight.clearTarget()
+            card.visibility = View.GONE
+            return
+        }
+
+        val rootLocation = IntArray(2)
+        root.getLocationOnScreen(rootLocation)
+
+        val density = resources.displayMetrics.density
+        val gap = (guidanceCardGap * density).toInt()
+        val margin = (guidanceScreenMargin * density).toInt()
+
+        val targetTop = guidanceTargetRect.top - rootLocation[1]
+        val targetBottom = guidanceTargetRect.bottom - rootLocation[1]
+
+        val visibleWindow = Rect()
+        root.getWindowVisibleDisplayFrame(visibleWindow)
+
+        val visibleTop = maxOf(0, visibleWindow.top - rootLocation[1])
+        val visibleBottom = minOf(root.height, visibleWindow.bottom - rootLocation[1])
+
+        card.visibility = View.VISIBLE
+
+        card.post {
+            if (!guidanceVisible || !card.isShown) return@post
+
+            val cardHeight = card.height
+            if (cardHeight == 0) return@post
+
+            val availableBelow = visibleBottom - targetBottom - gap - margin
+            val availableAbove = targetTop - visibleTop - gap - margin
+
+            val cardTop = when {
+                availableBelow >= cardHeight ->
+                    targetBottom + gap
+
+                availableAbove >= cardHeight ->
+                    targetTop - gap - cardHeight
+
+                availableBelow >= availableAbove ->
+                    (targetBottom + gap).coerceAtMost(visibleBottom - cardHeight - margin)
+
+                else ->
+                    (targetTop - gap - cardHeight).coerceAtLeast(visibleTop + margin)
+            }
+
+            val params = card.layoutParams as FrameLayout.LayoutParams
+
+            params.gravity = Gravity.TOP or Gravity.START
+            params.topMargin = cardTop
+            params.bottomMargin = 0
+
+            card.layoutParams = params
+
+            spotlight.highlight(target)
+        }
+    }
+
+    private fun dismissGuidance()
+    {
+        guidanceVisible = false
+
+        binding.guidedSetupSpotlight.clearTarget()
+        binding.guidedSetupSpotlight.visibility = View.GONE
+        binding.guidedSetupComposeView.visibility = View.GONE
+    }
+
     override fun onDestroyView()
     {
+        nameTextWatcher?.let {
+            binding.nameEditText.removeTextChangedListener(it)
+        }
+
         sharedViewModel.createRuleModel.fragment = null
         _binding = null
 

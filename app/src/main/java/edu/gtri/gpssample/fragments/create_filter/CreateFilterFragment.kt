@@ -7,11 +7,21 @@
 
 package edu.gtri.gpssample.fragments.create_filter
 
+import android.content.Context
+import android.graphics.Rect
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.InputMethodManager
+import android.widget.FrameLayout
 import android.widget.Toast
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
@@ -25,6 +35,7 @@ import edu.gtri.gpssample.constants.Keys
 import edu.gtri.gpssample.database.models.Rule
 import edu.gtri.gpssample.databinding.FragmentCreateFilterBinding
 import edu.gtri.gpssample.fragments.ManageStudies.CreateFilterAdapter
+import edu.gtri.gpssample.guided_setup.GuidedSetupCard
 import edu.gtri.gpssample.ui.compose.ComposableConfirmationDialogHost
 import edu.gtri.gpssample.viewmodels.ConfigurationViewModel
 
@@ -36,6 +47,7 @@ class CreateFilterFragment : Fragment()
     private lateinit var sharedViewModel : ConfigurationViewModel
     private var isSubsetRule : Boolean = true
     private lateinit var composableConfirmationDialogHost: ComposableConfirmationDialogHost
+    private var wizardMode = false
 
     override fun onCreate(savedInstanceState: Bundle?)
     {
@@ -47,6 +59,8 @@ class CreateFilterFragment : Fragment()
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle? ): View?
     {
         _binding = FragmentCreateFilterBinding.inflate(inflater, container, false)
+
+        wizardMode = arguments?.getBoolean(Keys.kWizardMode.value, false) ?: false
 
         return binding.root
     }
@@ -89,7 +103,7 @@ class CreateFilterFragment : Fragment()
         //binding.recyclerView.adapter = createFilterAdapter
         binding.recyclerView.layoutManager = LinearLayoutManager(activity )
 
-        binding.addRuleButton.setOnClickListener {
+        binding.addConditionButton.setOnClickListener {
             if (isSubsetRule)
             {
                 sharedViewModel.createNewSubsetFilterRule()
@@ -98,6 +112,8 @@ class CreateFilterFragment : Fragment()
             {
                 sharedViewModel.createNewPrimaryFilterRule()
             }
+
+            dismissGuidance()
 
             val bundle = Bundle()
             findNavController().navigate(R.id.action_navigate_to_SelectRuleDialogFragment, bundle)
@@ -111,6 +127,7 @@ class CreateFilterFragment : Fragment()
         }
 
         binding.cancelButton.setOnClickListener {
+            sharedViewModel.primarySampleGuidanceStep++
             findNavController().popBackStack()
         }
 
@@ -136,7 +153,13 @@ class CreateFilterFragment : Fragment()
                 }
             }
 
+            sharedViewModel.primarySampleGuidanceStep++
             findNavController().popBackStack()
+        }
+
+        if (wizardMode)
+        {
+            setupGuidance()
         }
     }
 
@@ -194,6 +217,209 @@ class CreateFilterFragment : Fragment()
                 }
             }
         }
+    }
+
+    private var guidanceStep by mutableStateOf(0)
+    private val guidanceSteps = 2
+    private var guidanceVisible = false
+    private val guidanceCardGap = 10
+    private val guidanceScreenMargin = 10
+    private val guidanceTargetRect = Rect()
+    private var nameTextWatcher: TextWatcher? = null
+    private var nameValid by mutableStateOf(false)
+    private fun nameIsValid(): Boolean
+    {
+        return !binding.nameEditText.text.toString().trim().isEmpty()
+    }
+
+    private fun setupGuidance()
+    {
+        guidanceVisible = true
+        binding.guidedSetupSpotlight.visibility = View.VISIBLE
+        binding.guidedSetupComposeView.visibility = View.VISIBLE
+
+        binding.guidedSetupComposeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+
+        nameValid = nameIsValid()
+
+        updateGuidancePosition()
+        updateGuidanceInteractionState()
+
+        binding.guidedSetupComposeView.setContent {
+            GuidedSetupCard(
+                title = when (guidanceStep) {
+                    0 -> "Name your Filter"
+                    1 -> "Add Condition"
+                    else -> ""
+                },
+                description = when (guidanceStep) {
+                    0 -> "Enter the name of your Filter."
+                    1 -> "Add the Condition for your Filter"
+                    else -> ""
+                },
+                progress = "Filter setup • ${guidanceStep + 1} of $guidanceSteps",
+                showSkipButton = true,
+                showPrevButton = guidanceStep > 0,
+                showNextButton = guidanceStep < 1,
+                nextEnabled = when (guidanceStep) {
+                    0 -> nameValid
+                    else -> true
+                },
+                onNext = {
+                    if (guidanceStep < guidanceSteps - 1)
+                    {
+                        guidanceStep++
+                        updateGuidancePosition()
+                        updateGuidanceInteractionState()
+
+                        val imm = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+                        imm.hideSoftInputFromWindow(binding.root.windowToken, 0)
+                    }
+                    else
+                    {
+                        dismissGuidance()
+                    }
+                },
+                onPrevious = {
+                    if (guidanceStep > 0)
+                    {
+                        guidanceStep--
+                        updateGuidancePosition()
+                        updateGuidanceInteractionState()
+                    }
+                },
+                onSkip = {
+                    dismissGuidance()
+                }
+            )
+        }
+
+        binding.guidedSetupComposeView.visibility = View.VISIBLE
+
+        nameTextWatcher = object : TextWatcher
+        {
+            override fun afterTextChanged(s: Editable?) {}
+
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int)
+            {
+                nameValid = !s.toString().trim().isEmpty()
+            }
+        }
+
+        binding.nameEditText.addTextChangedListener(nameTextWatcher)
+
+        binding.guidedSetupComposeView.post {
+            updateGuidancePosition()
+        }
+    }
+
+    private fun getCurrentGuidanceTarget(): View? {
+        return when (guidanceStep) {
+            0 -> binding.filterNameLayout
+            1 -> binding.addConditionButton
+            else -> null
+        }
+    }
+
+    private fun setConfigurationControlsEnabled(enabled: Boolean)
+    {
+    }
+
+    private fun updateGuidanceInteractionState()
+    {
+        if (!guidanceVisible)
+        {
+            setConfigurationControlsEnabled(true)
+            return
+        }
+
+        setConfigurationControlsEnabled(false)
+
+        when (guidanceStep)
+        {
+            0 -> null
+            else -> setConfigurationControlsEnabled(true)
+        }
+    }
+
+    private fun updateGuidancePosition()
+    {
+        if (!guidanceVisible || !wizardMode) return
+
+        val root = binding.root as FrameLayout
+        val spotlight = binding.guidedSetupSpotlight
+        val card = binding.guidedSetupComposeView
+
+        val target = getCurrentGuidanceTarget()
+
+        if (target == null || !target.getGlobalVisibleRect(guidanceTargetRect)) {
+            spotlight.clearTarget()
+            card.visibility = View.GONE
+            return
+        }
+
+        val rootLocation = IntArray(2)
+        root.getLocationOnScreen(rootLocation)
+
+        val density = resources.displayMetrics.density
+        val gap = (guidanceCardGap * density).toInt()
+        val margin = (guidanceScreenMargin * density).toInt()
+
+        val targetTop = guidanceTargetRect.top - rootLocation[1]
+        val targetBottom = guidanceTargetRect.bottom - rootLocation[1]
+
+        val visibleWindow = Rect()
+        root.getWindowVisibleDisplayFrame(visibleWindow)
+
+        val visibleTop = maxOf(0, visibleWindow.top - rootLocation[1])
+        val visibleBottom = minOf(root.height, visibleWindow.bottom - rootLocation[1])
+
+        card.visibility = View.VISIBLE
+
+        card.post {
+            if (!guidanceVisible || !card.isShown) return@post
+
+            val cardHeight = card.height
+            if (cardHeight == 0) return@post
+
+            val availableBelow = visibleBottom - targetBottom - gap - margin
+            val availableAbove = targetTop - visibleTop - gap - margin
+
+            val cardTop = when {
+                availableBelow >= cardHeight ->
+                    targetBottom + gap
+
+                availableAbove >= cardHeight ->
+                    targetTop - gap - cardHeight
+
+                availableBelow >= availableAbove ->
+                    (targetBottom + gap).coerceAtMost(visibleBottom - cardHeight - margin)
+
+                else ->
+                    (targetTop - gap - cardHeight).coerceAtLeast(visibleTop + margin)
+            }
+
+            val params = card.layoutParams as FrameLayout.LayoutParams
+
+            params.gravity = Gravity.TOP or Gravity.START
+            params.topMargin = cardTop
+            params.bottomMargin = 0
+
+            card.layoutParams = params
+
+            spotlight.highlight(target)
+        }
+    }
+
+    private fun dismissGuidance()
+    {
+        guidanceVisible = false
+
+        binding.guidedSetupSpotlight.clearTarget()
+        binding.guidedSetupSpotlight.visibility = View.GONE
+        binding.guidedSetupComposeView.visibility = View.GONE
     }
 
     override fun onDestroyView()

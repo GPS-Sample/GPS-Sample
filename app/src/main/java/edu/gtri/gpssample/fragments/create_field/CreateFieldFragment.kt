@@ -7,10 +7,18 @@
 
 package edu.gtri.gpssample.fragments.create_field
 
+import android.content.Context
+import android.graphics.Rect
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.util.Log
 import android.view.*
+import android.view.inputmethod.InputMethodManager
 import android.widget.*
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
@@ -22,12 +30,14 @@ import edu.gtri.gpssample.application.MainApplication
 import edu.gtri.gpssample.constants.FieldType
 import edu.gtri.gpssample.constants.FieldTypeConverter
 import edu.gtri.gpssample.constants.FragmentNumber
+import edu.gtri.gpssample.constants.Keys
 import edu.gtri.gpssample.constants.SamplingMethod
 import edu.gtri.gpssample.database.DAO
 import edu.gtri.gpssample.databinding.FragmentCreateFieldBinding
 import edu.gtri.gpssample.database.models.Field
 import edu.gtri.gpssample.database.models.FieldOption
 import edu.gtri.gpssample.database.models.Study
+import edu.gtri.gpssample.guided_setup.GuidedSetupCard
 import edu.gtri.gpssample.ui.compose.ComposableDatePickerDialogHost
 import edu.gtri.gpssample.ui.compose.ComposableInputDialogHost
 import edu.gtri.gpssample.ui.compose.ComposableNotificationDialogHost
@@ -52,6 +62,7 @@ class CreateFieldFragment : Fragment()
     private lateinit var composableDatePickerDialogHost: ComposableDatePickerDialogHost
     private lateinit var composableNotificationDialogHost: ComposableNotificationDialogHost
     private var isBlockField = false
+    private var wizardMode = false
 
     val fieldTypes : Array<String>
         get() {
@@ -73,6 +84,7 @@ class CreateFieldFragment : Fragment()
     override fun onCreate(savedInstanceState: Bundle?)
     {
         super.onCreate(savedInstanceState)
+
         val vm : ConfigurationViewModel by activityViewModels()
         sharedViewModel = vm
         sharedViewModel.createFieldModel.fieldTypes = fieldTypes
@@ -80,6 +92,8 @@ class CreateFieldFragment : Fragment()
         sharedViewModel.createFieldModel.currentField?.value?.type?.let { fieldType ->
             sharedViewModel.createFieldModel.fieldTypePosition.value = FieldTypeConverter.toIndex( fieldType )
         }
+
+        wizardMode = arguments?.getBoolean(Keys.kWizardMode.value, false) ?: false
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle? ): View?
@@ -555,6 +569,7 @@ class CreateFieldFragment : Fragment()
 
                 if (field.fields == null)
                 {
+                    sharedViewModel.primarySampleGuidanceStep++
                     findNavController().popBackStack()
                 }
                 else
@@ -574,6 +589,7 @@ class CreateFieldFragment : Fragment()
         }
 
         binding.cancelButton.setOnClickListener {
+            sharedViewModel.primarySampleGuidanceStep++
             findNavController().popBackStack()
         }
 
@@ -658,6 +674,11 @@ class CreateFieldFragment : Fragment()
                 }
             }
         }
+
+        if (wizardMode)
+        {
+            setupGuidance()
+        }
     }
 
     override fun onResume()
@@ -678,10 +699,224 @@ class CreateFieldFragment : Fragment()
         createFieldDropdownAdapter.updateFieldOptions( field.fieldOptions )
     }
 
+    private var guidanceStep by mutableStateOf(0)
+    private val guidanceSteps = 3
+    private var guidanceVisible = false
+    private val guidanceCardGap = 10
+    private val guidanceScreenMargin = 10
+    private val guidanceTargetRect = Rect()
+    private var nameTextWatcher: TextWatcher? = null
+    private var nameValid by mutableStateOf(false)
+    private fun nameIsValid(): Boolean
+    {
+        return !binding.fieldNameEditText.text.toString().trim().isEmpty()
+    }
+
+    private fun setupGuidance()
+    {
+        guidanceVisible = true
+        binding.guidedSetupSpotlight.visibility = View.VISIBLE
+        binding.guidedSetupComposeView.visibility = View.VISIBLE
+
+        binding.guidedSetupComposeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+
+        nameValid = nameIsValid()
+
+        updateGuidancePosition()
+        updateGuidanceInteractionState()
+
+        binding.guidedSetupComposeView.setContent {
+            GuidedSetupCard(
+                title = when (guidanceStep) {
+                    0 -> "Name your Field"
+                    1 -> "Select the Field Type"
+                    2 -> "Save your Field"
+                    else -> ""
+                },
+                description = when (guidanceStep) {
+                    0 -> "Enter the name of your Field."
+                    1 -> "Select the type of this Field."
+                    2 -> "Tap the Save button to save your Field."
+                    else -> ""
+                },
+                progress = "Field setup • ${guidanceStep + 1} of $guidanceSteps",
+                showSkipButton = true,
+                showPrevButton = guidanceStep > 0,
+                showNextButton = guidanceStep < 2,
+                nextEnabled = when (guidanceStep) {
+                    0 -> nameValid
+                    else -> true
+                },
+                onNext = {
+                    if (guidanceStep < guidanceSteps - 1)
+                    {
+                        guidanceStep++
+                        updateGuidancePosition()
+                        updateGuidanceInteractionState()
+
+                        if (guidanceStep == 2)
+                        {
+                            val imm = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+                            imm.hideSoftInputFromWindow(binding.root.windowToken, 0)
+                        }
+                    }
+                    else
+                    {
+                        dismissGuidance()
+                    }
+                },
+                onPrevious = {
+                    if (guidanceStep > 0)
+                    {
+                        guidanceStep--
+                        updateGuidancePosition()
+                        updateGuidanceInteractionState()
+                    }
+                },
+                onSkip = {
+                    dismissGuidance()
+                }
+            )
+        }
+
+        binding.guidedSetupComposeView.visibility = View.VISIBLE
+
+        nameTextWatcher = object : TextWatcher
+        {
+            override fun afterTextChanged(s: Editable?) {}
+
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int)
+            {
+                nameValid = !s.toString().trim().isEmpty()
+            }
+        }
+
+        binding.fieldNameEditText.addTextChangedListener(nameTextWatcher)
+
+        binding.guidedSetupComposeView.post {
+            updateGuidancePosition()
+        }
+    }
+
+    private fun getCurrentGuidanceTarget(): View? {
+        return when (guidanceStep) {
+            0 -> binding.fieldNameGuidedLayout
+            1 -> binding.fieldTypeLayout
+            2 -> binding.saveButton
+            else -> null
+        }
+    }
+
+    private fun setConfigurationControlsEnabled(enabled: Boolean)
+    {
+    }
+
+    private fun updateGuidanceInteractionState()
+    {
+        if (!guidanceVisible)
+        {
+            setConfigurationControlsEnabled(true)
+            return
+        }
+
+        setConfigurationControlsEnabled(false)
+
+        when (guidanceStep)
+        {
+            0 -> null
+            else -> setConfigurationControlsEnabled(true)
+        }
+    }
+
+    private fun updateGuidancePosition()
+    {
+        if (!guidanceVisible || !wizardMode) return
+
+        val root = binding.root as FrameLayout
+        val spotlight = binding.guidedSetupSpotlight
+        val card = binding.guidedSetupComposeView
+
+        val target = getCurrentGuidanceTarget()
+
+        if (target == null || !target.getGlobalVisibleRect(guidanceTargetRect)) {
+            spotlight.clearTarget()
+            card.visibility = View.GONE
+            return
+        }
+
+        val rootLocation = IntArray(2)
+        root.getLocationOnScreen(rootLocation)
+
+        val density = resources.displayMetrics.density
+        val gap = (guidanceCardGap * density).toInt()
+        val margin = (guidanceScreenMargin * density).toInt()
+
+        val targetTop = guidanceTargetRect.top - rootLocation[1]
+        val targetBottom = guidanceTargetRect.bottom - rootLocation[1]
+
+        val visibleWindow = Rect()
+        root.getWindowVisibleDisplayFrame(visibleWindow)
+
+        val visibleTop = maxOf(0, visibleWindow.top - rootLocation[1])
+        val visibleBottom = minOf(root.height, visibleWindow.bottom - rootLocation[1])
+
+        card.visibility = View.VISIBLE
+
+        card.post {
+            if (!guidanceVisible || !card.isShown) return@post
+
+            val cardHeight = card.height
+            if (cardHeight == 0) return@post
+
+            val availableBelow = visibleBottom - targetBottom - gap - margin
+            val availableAbove = targetTop - visibleTop - gap - margin
+
+            val cardTop = when {
+                availableBelow >= cardHeight ->
+                    targetBottom + gap
+
+                availableAbove >= cardHeight ->
+                    targetTop - gap - cardHeight
+
+                availableBelow >= availableAbove ->
+                    (targetBottom + gap).coerceAtMost(visibleBottom - cardHeight - margin)
+
+                else ->
+                    (targetTop - gap - cardHeight).coerceAtLeast(visibleTop + margin)
+            }
+
+            val params = card.layoutParams as FrameLayout.LayoutParams
+
+            params.gravity = Gravity.TOP or Gravity.START
+            params.topMargin = cardTop
+            params.bottomMargin = 0
+
+            card.layoutParams = params
+
+            spotlight.highlight(target)
+        }
+    }
+
+    private fun dismissGuidance()
+    {
+        guidanceVisible = false
+
+        binding.guidedSetupSpotlight.clearTarget()
+        binding.guidedSetupSpotlight.visibility = View.GONE
+        binding.guidedSetupComposeView.visibility = View.GONE
+    }
+
     override fun onDestroyView()
     {
+        nameTextWatcher?.let {
+            binding.fieldNameEditText.removeTextChangedListener(it)
+        }
+
         checkboxRecyclerView.adapter = null
         dropdownRecyclerView.adapter = null
+
         _binding = null
 
         super.onDestroyView()
