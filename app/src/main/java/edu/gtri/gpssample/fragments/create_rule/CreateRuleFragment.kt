@@ -62,7 +62,7 @@ class CreateRuleFragment : Fragment()
         sharedViewModel = vm
         sharedViewModel.createRuleModel.fragment = this
 
-        wizardMode = arguments?.getBoolean(Keys.kWizardMode.value, false) ?: false
+//        wizardMode = arguments?.getBoolean(Keys.kWizardMode.value, false) ?: false
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle? ): View?
@@ -648,24 +648,31 @@ class CreateRuleFragment : Fragment()
         }
     }
 
-    private fun setConfigurationControlsEnabled(enabled: Boolean)
+    private fun setControlsEnabled(enabled: Boolean)
     {
+        binding.nameEditText.isEnabled = enabled
+        binding.fieldSpinner.isEnabled = enabled
+        binding.operatorSpinner.isEnabled = enabled
+        binding.textValueEditText.isEnabled = enabled
     }
 
     private fun updateGuidanceInteractionState()
     {
         if (!guidanceVisible)
         {
-            setConfigurationControlsEnabled(true)
+            setControlsEnabled(true)
             return
         }
 
-        setConfigurationControlsEnabled(false)
+        setControlsEnabled(false)
 
         when (guidanceStep)
         {
-            0 -> null
-            else -> setConfigurationControlsEnabled(true)
+            0 -> binding.nameEditText.isEnabled = true
+            1 -> binding.fieldSpinner.isEnabled = true
+            2 -> binding.operatorSpinner.isEnabled = true
+            3 -> binding.textValueEditText.isEnabled = true
+            else -> setControlsEnabled(true)
         }
     }
 
@@ -741,6 +748,8 @@ class CreateRuleFragment : Fragment()
     private fun dismissGuidance()
     {
         guidanceVisible = false
+
+        setControlsEnabled( true )
 
         binding.guidedSetupSpotlight.clearTarget()
         binding.guidedSetupSpotlight.visibility = View.GONE

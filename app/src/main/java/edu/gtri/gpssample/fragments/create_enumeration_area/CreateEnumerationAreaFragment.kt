@@ -8,6 +8,7 @@
 package edu.gtri.gpssample.fragments.create_enumeration_area
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -226,8 +227,8 @@ class CreateEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapManag
 
         binding.deleteButton.setOnClickListener {
             composableConfirmationDialogHost.show(
-                title = resources.getString(R.string.delete_all_enumeration_areas_message),
-                message = "",
+                title = resources.getString(R.string.please_confirm),
+                message = resources.getString(R.string.delete_all_enumeration_areas_message),
                 leftButtonText = resources.getString(R.string.no),
                 rightButtonText = resources.getString(R.string.yes),
                 destructive = true
@@ -964,6 +965,13 @@ class CreateEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapManag
 
     fun presentMBTilesDialog()
     {
+        if (wizardMode)
+        {
+            guidanceStep = 1
+            setupGuidance()
+            return
+        }
+
         composableConfirmationDialogHost.show(
             title = "",
             message = resources.getString(R.string.attach_mbtiles_question),
@@ -972,15 +980,7 @@ class CreateEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapManag
             destructive = false,
             cancelable = false
         ) { selection ->
-            if (selection == resources.getString(R.string.no))
-            {
-                if (wizardMode)
-                {
-                    guidanceStep = 1
-                    setupGuidance()
-                }
-            }
-            else if (selection == resources.getString(R.string.yes)) {
+            if (selection == resources.getString(R.string.yes)) {
                 val cachedFiles = TileServer.getCachedFiles( requireActivity() )
                 if (cachedFiles.isNotEmpty())
                 {
@@ -1507,6 +1507,8 @@ class CreateEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapManag
         binding.guidedSetupSpotlight.visibility = View.VISIBLE
         binding.guidedSetupComposeView.visibility = View.VISIBLE
 
+        setControlsEnabled( false )
+
         binding.guidedSetupComposeView.setViewCompositionStrategy(
             ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
         )
@@ -1612,10 +1614,32 @@ class CreateEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapManag
         }
     }
 
+    @SuppressLint("ClickableViewAccessibility")
+    private fun setControlsEnabled(enabled: Boolean )
+    {
+        binding.importButton.isEnabled = enabled
+        binding.addHouseholdButton.isEnabled = enabled
+        binding.mapTileCacheButton.isEnabled = enabled
+        binding.centerOnLocationButton.isEnabled = enabled
+        binding.deleteButton.isEnabled = enabled
+        binding.editLocationButton.isEnabled = enabled
+        if (enabled)
+        {
+            binding.toolbarScrollView.setOnTouchListener(null)
+        }
+        else
+        {
+            binding.toolbarScrollView.setOnTouchListener { view, event ->
+                true
+            }
+        }
+    }
+
     private fun dismissEnumerationAreaGuidance()
     {
         guidanceVisible = false
 
+        setControlsEnabled( true )
         binding.guidedSetupSpotlight.clearTarget()
         binding.guidedSetupSpotlight.visibility = View.GONE
         binding.guidedSetupComposeView.visibility = View.GONE

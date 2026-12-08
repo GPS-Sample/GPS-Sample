@@ -93,7 +93,7 @@ class CreateFieldFragment : Fragment()
             sharedViewModel.createFieldModel.fieldTypePosition.value = FieldTypeConverter.toIndex( fieldType )
         }
 
-        wizardMode = arguments?.getBoolean(Keys.kWizardMode.value, false) ?: false
+//        wizardMode = arguments?.getBoolean(Keys.kWizardMode.value, false) ?: false
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle? ): View?

@@ -116,6 +116,7 @@
                 android:textStyle="bold" />
 
             <HorizontalScrollView
+                android:id="@+id/toolbar_scroll_view"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:fillViewport="true">

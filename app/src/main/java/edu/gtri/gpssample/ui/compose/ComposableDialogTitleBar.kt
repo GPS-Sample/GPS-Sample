@@ -34,7 +34,7 @@ fun ComposableDialogTitleBar(
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
-                    .padding( start = 20.dp, end = paddingEnd )
+                    .padding( top = 10.dp, bottom = 10.dp, start = 20.dp, end = paddingEnd )
                     .align(Alignment.Center)
             )
         }

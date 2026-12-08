@@ -296,7 +296,7 @@ class CreateStudyFragment : Fragment()
     }
 
     private var guidanceStep by mutableStateOf(0)
-    private val guidanceSteps = 3
+    private val guidanceSteps = 4
     private var guidanceVisible = false
     private val guidanceCardGap = 24
     private val guidanceScreenMargin = 10
@@ -349,7 +349,7 @@ class CreateStudyFragment : Fragment()
                 progress = "Study setup • ${guidanceStep + 1} of $guidanceSteps",
                 showSkipButton = true,
                 showPrevButton = guidanceStep > 0,
-                showNextButton = guidanceStep != 2,
+                showNextButton = guidanceStep < 2,
                 nextEnabled = when (guidanceStep) {
                     0 -> studyNameValid
                     1 -> sampleSizeValid
@@ -425,7 +425,7 @@ class CreateStudyFragment : Fragment()
         }
     }
 
-    private fun setConfigurationControlsEnabled(enabled: Boolean)
+    private fun setControlsEnabled(enabled: Boolean)
     {
         binding.studyNameEditText.isEnabled = enabled
         binding.studyNameEditText.isEnabled = enabled
@@ -441,11 +441,11 @@ class CreateStudyFragment : Fragment()
     {
         if (!guidanceVisible)
         {
-            setConfigurationControlsEnabled(true)
+            setControlsEnabled(true)
             return
         }
 
-        setConfigurationControlsEnabled(false)
+        setControlsEnabled(false)
 
         when (guidanceStep)
         {
@@ -455,7 +455,7 @@ class CreateStudyFragment : Fragment()
                 binding.samplingTypeSpinner.isEnabled = true
             }
             2 -> binding.primarySampleButton.isEnabled = true
-            else -> setConfigurationControlsEnabled(true)
+            else -> setControlsEnabled(true)
         }
     }
 
@@ -530,7 +530,9 @@ class CreateStudyFragment : Fragment()
 
     private fun dismissGuidance()
     {
+        wizardMode = false
         guidanceVisible = false
+        setControlsEnabled(true)
 
         binding.guidedSetupSpotlight.clearTarget()
         binding.guidedSetupSpotlight.visibility = View.GONE

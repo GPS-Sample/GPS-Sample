@@ -60,7 +60,7 @@ class CreateFilterFragment : Fragment()
     {
         _binding = FragmentCreateFilterBinding.inflate(inflater, container, false)
 
-        wizardMode = arguments?.getBoolean(Keys.kWizardMode.value, false) ?: false
+//        wizardMode = arguments?.getBoolean(Keys.kWizardMode.value, false) ?: false
 
         return binding.root
     }
@@ -323,7 +323,7 @@ class CreateFilterFragment : Fragment()
         }
     }
 
-    private fun setConfigurationControlsEnabled(enabled: Boolean)
+    private fun setControlsEnabled(enabled: Boolean)
     {
     }
 
@@ -331,16 +331,16 @@ class CreateFilterFragment : Fragment()
     {
         if (!guidanceVisible)
         {
-            setConfigurationControlsEnabled(true)
+            setControlsEnabled(true)
             return
         }
 
-        setConfigurationControlsEnabled(false)
+        setControlsEnabled(false)
 
         when (guidanceStep)
         {
             0 -> null
-            else -> setConfigurationControlsEnabled(true)
+            else -> setControlsEnabled(true)
         }
     }
 
@@ -416,6 +416,8 @@ class CreateFilterFragment : Fragment()
     private fun dismissGuidance()
     {
         guidanceVisible = false
+
+        setControlsEnabled( true )
 
         binding.guidedSetupSpotlight.clearTarget()
         binding.guidedSetupSpotlight.visibility = View.GONE

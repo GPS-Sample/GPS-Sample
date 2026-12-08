@@ -38,40 +38,41 @@ import edu.gtri.gpssample.databinding.FragmentPrimarySampleBinding
 import edu.gtri.gpssample.guided_setup.GuidedSetupCard
 import edu.gtri.gpssample.viewmodels.ConfigurationViewModel
 
-class PrimarySampleFragment : Fragment()
-{
+class PrimarySampleFragment : Fragment() {
     private lateinit var study: Study
     private var _binding: FragmentPrimarySampleBinding? = null
     private val binding get() = _binding!!
     private lateinit var primarySampleAdapter: PrimarySampleAdapter
-    private lateinit var sharedViewModel : ConfigurationViewModel
+    private lateinit var sharedViewModel: ConfigurationViewModel
     private var wizardMode = false
 
-    override fun onCreate(savedInstanceState: Bundle?)
-    {
+    override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val vm : ConfigurationViewModel by activityViewModels()
+        val vm: ConfigurationViewModel by activityViewModels()
         sharedViewModel = vm
 
+        sharedViewModel.primarySampleGuidanceStep = 0
         wizardMode = arguments?.getBoolean(Keys.kWizardMode.value, false) ?: false
     }
 
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle? ): View?
-    {
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View? {
         _binding = FragmentPrimarySampleBinding.inflate(inflater, container, false)
         return binding.root
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?)
-    {
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        sharedViewModel.createStudyModel.currentStudy?.value?.let { study->
+        sharedViewModel.createStudyModel.currentStudy?.value?.let { study ->
             this.study = study
         }
 
-        primarySampleAdapter = PrimarySampleAdapter(requireContext(), study.samplingMethod )
+        primarySampleAdapter = PrimarySampleAdapter(requireContext(), study.samplingMethod)
         primarySampleAdapter.didSelectField = this::didSelectField
         primarySampleAdapter.didSelectRule = this::didSelectRule
         primarySampleAdapter.didSelectFilter = this::didSelectFilter
@@ -81,105 +82,113 @@ class PrimarySampleFragment : Fragment()
         primarySampleAdapter.shouldAddRule = this::shouldAddRule
         primarySampleAdapter.shouldAddFilter = this::shouldAddFilter
 
-        primarySampleAdapter.updateStudy( study )
+        primarySampleAdapter.updateStudy(study)
 
         binding.apply {
             lifecycleOwner = viewLifecycleOwner
             viewModel = sharedViewModel
         }
 
-        if (study.subsetSampleName.isNotEmpty())
-        {
+        if (study.subsetSampleName.isNotEmpty()) {
             binding.subsetSampleButton.visibility = View.VISIBLE
             binding.enableSubsetCheckbox.isChecked = true
         }
 
-        if (study.samplingMethod == SamplingMethod.Structure)
-        {
+        if (study.samplingMethod == SamplingMethod.Structure) {
             binding.subsetLayout.visibility = View.GONE
             binding.skipReasonButton.visibility = View.VISIBLE
         }
 
-        val callback = object : ItemTouchHelper.SimpleCallback(ItemTouchHelper.UP or ItemTouchHelper.DOWN, 0)
-        {
-            override fun onMove( recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder, target: RecyclerView.ViewHolder): Boolean
-            {
-                val from = viewHolder.adapterPosition
-                val to = target.adapterPosition
+        val callback =
+            object : ItemTouchHelper.SimpleCallback(ItemTouchHelper.UP or ItemTouchHelper.DOWN, 0) {
+                override fun onMove(
+                    recyclerView: RecyclerView,
+                    viewHolder: RecyclerView.ViewHolder,
+                    target: RecyclerView.ViewHolder
+                ): Boolean {
+                    val from = viewHolder.adapterPosition
+                    val to = target.adapterPosition
 
-                if (from == RecyclerView.NO_POSITION || to == RecyclerView.NO_POSITION)
+                    if (from == RecyclerView.NO_POSITION || to == RecyclerView.NO_POSITION)
+                        return false
+
+                    if (primarySampleAdapter.isFieldRow(from) && primarySampleAdapter.isFieldRow(to)) {
+                        primarySampleAdapter.moveField(from, to)
+
+                        study.fields.sortBy { it.index }
+
+                        return true
+                    } else if (primarySampleAdapter.isCollectionFieldRow(from) && primarySampleAdapter.isCollectionFieldRow(
+                            to
+                        )
+                    ) {
+                        primarySampleAdapter.moveCollectionField(from, to)
+
+                        study.collectionFields.sortBy { it.index }
+
+                        return true
+                    }
+
                     return false
-
-                if (primarySampleAdapter.isFieldRow(from) && primarySampleAdapter.isFieldRow(to))
-                {
-                    primarySampleAdapter.moveField(from, to)
-
-                    study.fields.sortBy { it.index }
-
-                    return true
-                }
-                else if (primarySampleAdapter.isCollectionFieldRow(from) && primarySampleAdapter.isCollectionFieldRow(to))
-                {
-                    primarySampleAdapter.moveCollectionField(from, to)
-
-                    study.collectionFields.sortBy { it.index }
-
-                    return true
                 }
 
-                return false
+                override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {}
             }
 
-            override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {}
-        }
-
-        ItemTouchHelper(callback).attachToRecyclerView(binding.recyclerView )
+        ItemTouchHelper(callback).attachToRecyclerView(binding.recyclerView)
 
         binding.recyclerView.setAdapter(primarySampleAdapter)
         binding.recyclerView.layoutManager = LinearLayoutManager(requireContext())
 
-        binding.enableSubsetCheckbox.setOnCheckedChangeListener(object : CompoundButton.OnCheckedChangeListener
-        {
-            override fun onCheckedChanged(buttonView: CompoundButton, isChecked: Boolean)
-            {
+        binding.enableSubsetCheckbox.setOnCheckedChangeListener(object : CompoundButton.OnCheckedChangeListener {
+            override fun onCheckedChanged(buttonView: CompoundButton, isChecked: Boolean) {
                 binding.subsetSampleButton.visibility = if (isChecked) View.VISIBLE else View.GONE
             }
         })
 
         binding.subsetSampleButton.setOnClickListener {
-            findNavController().navigate( R.id.action_navigate_to_SubsetSampleFragment )
+            findNavController().navigate(R.id.action_navigate_to_SubsetSampleFragment)
         }
 
         var skipReasonCount = 0
-        DAO.fieldDAO.getField( study.skipFieldUuid )?.let {
+        DAO.fieldDAO.getField(study.skipFieldUuid)?.let {
             skipReasonCount = it.fieldOptions.count()
         }
 
-        binding.skipReasonButton.setText( resources.getString(R.string.skip_reasons ) + " (${skipReasonCount})" )
+        binding.skipReasonButton.setText(resources.getString(R.string.skip_reasons) + " (${skipReasonCount})")
 
         binding.skipReasonButton.setOnClickListener {
-            if (study.skipFieldUuid.isEmpty())
-            {
-                val field = Field( null, 1,"Skip Reasons", FieldType.Checkbox, false, false, false, false, false, false, null, null,"" )
+            if (study.skipFieldUuid.isEmpty()) {
+                val field = Field(
+                    null,
+                    1,
+                    "Skip Reasons",
+                    FieldType.Checkbox,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    null,
+                    null,
+                    ""
+                )
                 study.skipFieldUuid = field.uuid
-                sharedViewModel.createFieldModel.setCurrentField( field )
-            }
-            else
-            {
-                DAO.fieldDAO.getField( study.skipFieldUuid )?.let { field ->
-                    sharedViewModel.createFieldModel.setCurrentField( field )
+                sharedViewModel.createFieldModel.setCurrentField(field)
+            } else {
+                DAO.fieldDAO.getField(study.skipFieldUuid)?.let { field ->
+                    sharedViewModel.createFieldModel.setCurrentField(field)
                 }
             }
 
-            findNavController().navigate( R.id.action_navigate_to_CreateFieldFragment )
+            findNavController().navigate(R.id.action_navigate_to_CreateFieldFragment)
         }
 
         binding.saveButton.setOnClickListener {
-            for (field in study.fields)
-            {
+            for (field in study.fields) {
                 field.fields?.let { fields ->
-                    if (fields.isNotEmpty())
-                    {
+                    if (fields.isNotEmpty()) {
                         fields.sortBy { it.index }
                     }
                 }
@@ -189,96 +198,149 @@ class PrimarySampleFragment : Fragment()
         }
 
         view.post {
-            if (wizardMode)
-            {
+            if (wizardMode) {
                 setupGuidance()
             }
         }
     }
 
-    override fun onResume()
-    {
+    override fun onResume() {
         super.onResume()
 
-        (requireActivity().application as? MainApplication)?.currentFragment = FragmentNumber.PrimarySampleFragment.value.toString() + ": " + this.javaClass.simpleName
+        (requireActivity().application as? MainApplication)?.currentFragment =
+            FragmentNumber.PrimarySampleFragment.value.toString() + ": " + this.javaClass.simpleName
     }
 
     private fun shouldAddField()
     {
-        val bundle = Bundle()
-        bundle.putBoolean( Keys.kWizardMode.value, wizardMode )
-        val field = Field( null, study.fields.size+1,"", FieldType.Text, false, false, false, false, false, false, null, null,study.uuid )
-        sharedViewModel.createFieldModel.setCurrentField( field )
-        findNavController().navigate( R.id.action_navigate_to_CreateFieldFragment,bundle )
+        if (!wizardMode || (wizardMode && sharedViewModel.primarySampleGuidanceStep == 0))
+        {
+            val bundle = Bundle()
+            bundle.putBoolean(Keys.kWizardMode.value, wizardMode)
+            val field = Field(
+                null,
+                study.fields.size + 1,
+                "",
+                FieldType.Text,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                null,
+                null,
+                study.uuid
+            )
+            sharedViewModel.createFieldModel.setCurrentField(field)
+            findNavController().navigate(R.id.action_navigate_to_CreateFieldFragment, bundle)
+        }
     }
 
     private fun shouldAddCollectionField()
     {
-        val field = Field( null, study.collectionFields.size+1,"", FieldType.Text, false, false, false, false, false, false, null, null,study.uuid )
-        field.isCollectionField = true
-        sharedViewModel.createFieldModel.setCurrentField( field )
-        findNavController().navigate( R.id.action_navigate_to_CreateFieldFragment )
+        if (!wizardMode)
+        {
+            val field = Field(
+                null,
+                study.collectionFields.size + 1,
+                "",
+                FieldType.Text,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                null,
+                null,
+                study.uuid
+            )
+            field.isCollectionField = true
+            sharedViewModel.createFieldModel.setCurrentField(field)
+            findNavController().navigate(R.id.action_navigate_to_CreateFieldFragment)
+        }
     }
 
     private fun shouldAddRule()
     {
-        sharedViewModel.createStudyModel.currentStudy?.value?.let{study ->
-            if(study.fields.isEmpty())
-            {
-                Toast.makeText(requireActivity().applicationContext, resources.getString(R.string.create_field_rule_message), Toast.LENGTH_SHORT).show()
-            }
-            else
-            {
-                val bundle = Bundle()
-                bundle.putBoolean( Keys.kWizardMode.value, wizardMode )
-                sharedViewModel.createRuleModel.createNewPrimaryRule(study)
-                findNavController().navigate( R.id.action_navigate_to_CreateRuleFragment, bundle )
+        if (!wizardMode || (wizardMode && sharedViewModel.primarySampleGuidanceStep == 1))
+        {
+            sharedViewModel.createStudyModel.currentStudy?.value?.let { study ->
+                if (study.fields.isEmpty()) {
+                    Toast.makeText(
+                        requireActivity().applicationContext,
+                        resources.getString(R.string.create_field_rule_message),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                } else {
+                    val bundle = Bundle()
+                    bundle.putBoolean(Keys.kWizardMode.value, wizardMode)
+                    sharedViewModel.createRuleModel.createNewPrimaryRule(study)
+                    findNavController().navigate(R.id.action_navigate_to_CreateRuleFragment, bundle)
+                }
             }
         }
     }
 
     private fun shouldAddFilter()
     {
-        val bundle = Bundle()
-        bundle.putBoolean( Keys.kWizardMode.value, wizardMode )
-        sharedViewModel.createStudyModel.currentStudy?.value?.let{study ->
-            if(study.rules.isEmpty())
-            {
-                Toast.makeText(requireActivity().applicationContext, resources.getString(R.string.create_rule_filter_message), Toast.LENGTH_SHORT).show()
-            }
-            else
-            {
-                sharedViewModel.createFilterModel.createNewFilter()
-                sharedViewModel.createFilterModel.createFilterAdapter.updateRules(null)
-                findNavController().navigate( R.id.action_navigate_to_CreateFilterFragment, bundle )
+        if (!wizardMode || (wizardMode && sharedViewModel.primarySampleGuidanceStep == 2))
+        {
+            val bundle = Bundle()
+            bundle.putBoolean(Keys.kWizardMode.value, wizardMode)
+            sharedViewModel.createStudyModel.currentStudy?.value?.let { study ->
+                if (study.rules.isEmpty()) {
+                    Toast.makeText(
+                        requireActivity().applicationContext,
+                        resources.getString(R.string.create_rule_filter_message),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                } else {
+                    sharedViewModel.createFilterModel.createNewFilter()
+                    sharedViewModel.createFilterModel.createFilterAdapter.updateRules(null)
+                    findNavController().navigate(R.id.action_navigate_to_CreateFilterFragment, bundle)
+                }
             }
         }
     }
 
-    private fun didSelectField( field: Field )
+    private fun didSelectField(field: Field)
     {
-        sharedViewModel.createFieldModel.setCurrentField(field)
-        findNavController().navigate( R.id.action_navigate_to_CreateFieldFragment )
+        if (!wizardMode)
+        {
+            sharedViewModel.createFieldModel.setCurrentField(field)
+            findNavController().navigate(R.id.action_navigate_to_CreateFieldFragment)
+        }
     }
 
-    private fun didSelectCollectionField( field: Field )
+    private fun didSelectCollectionField(field: Field)
     {
-        sharedViewModel.createFieldModel.setCurrentField(field)
-        findNavController().navigate( R.id.action_navigate_to_CreateFieldFragment )
+        if (!wizardMode)
+        {
+            sharedViewModel.createFieldModel.setCurrentField(field)
+            findNavController().navigate(R.id.action_navigate_to_CreateFieldFragment)
+        }
     }
 
-    private fun didSelectRule( rule: Rule )
+    private fun didSelectRule(rule: Rule)
     {
-        val bundle = Bundle()
-        sharedViewModel.setSelectedRule(rule)
-        findNavController().navigate( R.id.action_navigate_to_CreateRuleFragment, bundle )
+        if (!wizardMode)
+        {
+            val bundle = Bundle()
+            sharedViewModel.setSelectedRule(rule)
+            findNavController().navigate(R.id.action_navigate_to_CreateRuleFragment, bundle)
+        }
     }
 
-    private fun didSelectFilter( filter: Filter )
+    private fun didSelectFilter(filter: Filter)
     {
-        val bundle = Bundle()
-        sharedViewModel.createFilterModel.setSelectedFilter(filter)
-        findNavController().navigate( R.id.action_navigate_to_CreateFilterFragment, bundle )
+        if (!wizardMode)
+        {
+            val bundle = Bundle()
+            sharedViewModel.createFilterModel.setSelectedFilter(filter)
+            findNavController().navigate(R.id.action_navigate_to_CreateFilterFragment, bundle)
+        }
     }
 
     private val guidanceSteps = 4
@@ -292,6 +354,8 @@ class PrimarySampleFragment : Fragment()
         guidanceVisible = true
         binding.guidedSetupSpotlight.visibility = View.VISIBLE
         binding.guidedSetupComposeView.visibility = View.VISIBLE
+
+        setControlsEnabled( false )
 
         binding.guidedSetupComposeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 
@@ -320,20 +384,16 @@ class PrimarySampleFragment : Fragment()
                 showNextButton = sharedViewModel.primarySampleGuidanceStep < 3,
                 nextEnabled = true,
                 onNext = {
-                    if (sharedViewModel.primarySampleGuidanceStep < guidanceSteps - 1)
-                    {
+                    if (sharedViewModel.primarySampleGuidanceStep < guidanceSteps - 1) {
                         sharedViewModel.primarySampleGuidanceStep++
                         updateGuidancePosition()
                         updateGuidanceInteractionState()
-                    }
-                    else
-                    {
+                    } else {
                         dismissGuidance()
                     }
                 },
                 onPrevious = {
-                    if (sharedViewModel.primarySampleGuidanceStep > 0)
-                    {
+                    if (sharedViewModel.primarySampleGuidanceStep > 0) {
                         sharedViewModel.primarySampleGuidanceStep--
                         updateGuidancePosition()
                         updateGuidanceInteractionState()
@@ -352,7 +412,8 @@ class PrimarySampleFragment : Fragment()
         }
     }
 
-    private fun getCurrentGuidanceTarget(): View? {
+    private fun getCurrentGuidanceTarget(): View?
+    {
         return when (sharedViewModel.primarySampleGuidanceStep) {
             0 -> primarySampleAdapter.fieldsView
             1 -> primarySampleAdapter.rulesView
@@ -362,24 +423,18 @@ class PrimarySampleFragment : Fragment()
         }
     }
 
-    private fun setConfigurationControlsEnabled(enabled: Boolean)
-    {
-    }
-
     private fun updateGuidanceInteractionState()
     {
-        if (!guidanceVisible)
-        {
-            setConfigurationControlsEnabled(true)
+        if (!guidanceVisible) {
+            setControlsEnabled(true)
             return
         }
 
-        setConfigurationControlsEnabled(false)
+        setControlsEnabled(false)
 
-        when (sharedViewModel.primarySampleGuidanceStep)
-        {
+        when (sharedViewModel.primarySampleGuidanceStep) {
             0 -> null
-            else -> setConfigurationControlsEnabled(true)
+            else -> setControlsEnabled(true)
         }
     }
 
@@ -452,9 +507,17 @@ class PrimarySampleFragment : Fragment()
         }
     }
 
+    private fun setControlsEnabled(enabled: Boolean)
+    {
+        binding.enableSubsetCheckbox.isEnabled = enabled
+    }
+
     private fun dismissGuidance()
     {
+        wizardMode = false
         guidanceVisible = false
+
+        setControlsEnabled( true )
 
         binding.guidedSetupSpotlight.clearTarget()
         binding.guidedSetupSpotlight.visibility = View.GONE

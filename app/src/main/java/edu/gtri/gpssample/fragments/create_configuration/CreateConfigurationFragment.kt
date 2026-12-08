@@ -56,6 +56,7 @@ import android.view.Gravity
 import android.widget.FrameLayout
 import android.view.ViewTreeObserver
 import android.view.inputmethod.InputMethodManager
+import android.widget.Button
 import androidx.collection.emptyLongSet
 
 class CreateConfigurationFragment : Fragment()
@@ -69,7 +70,7 @@ class CreateConfigurationFragment : Fragment()
     private var guidanceVisible by mutableStateOf(true)
     private var nameTextWatcher: TextWatcher? = null
     private var passwordTextWatcher: TextWatcher? = null
-    private val configurationGuidanceSteps = 5
+    private val configurationGuidanceSteps = 6
     private val guidanceTargetRect = Rect()
     private val guidanceCardGap = 10
 
@@ -488,6 +489,7 @@ class CreateConfigurationFragment : Fragment()
         val gap = (guidanceCardGap * density).toInt()
 
         // Convert the target rectangle into root-layout coordinates.
+        val targetTop = guidanceTargetRect.top - rootLocation[1]
         val targetBottom = guidanceTargetRect.bottom - rootLocation[1]
 
         // Use the visible window area so the keyboard is accounted for.
@@ -503,7 +505,12 @@ class CreateConfigurationFragment : Fragment()
             val cardHeight = card.height
             if (cardHeight == 0) return@post
 
-            val cardTop = targetBottom + gap
+            var cardTop = targetBottom + gap
+
+            if (sharedViewModel.guidanceStep == 5)
+            {
+                cardTop = targetTop - cardHeight - gap
+            }
 
             val params = card.layoutParams as FrameLayout.LayoutParams
 
@@ -565,7 +572,7 @@ class CreateConfigurationFragment : Fragment()
                     },
                     progress = "Configuration setup • ${sharedViewModel.guidanceStep + 1} of $configurationGuidanceSteps",
                     showPrevButton = sharedViewModel.guidanceStep > 0,
-                    showNextButton = sharedViewModel.guidanceStep != 3 && sharedViewModel.guidanceStep != 4,
+                    showNextButton = sharedViewModel.guidanceStep < 3,
                     nextEnabled = when (sharedViewModel.guidanceStep) {
                         0 -> configurationNameValid
                         2 -> passwordValid
