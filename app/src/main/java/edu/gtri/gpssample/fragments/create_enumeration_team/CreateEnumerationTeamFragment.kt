@@ -8,6 +8,7 @@
 package edu.gtri.gpssample.fragments.create_enumeration_team
 
 import android.content.SharedPreferences
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
 import android.util.Log
@@ -23,6 +24,7 @@ import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
+import com.google.android.material.snackbar.Snackbar
 import com.mapbox.geojson.Point
 import com.mapbox.maps.Style
 import edu.gtri.gpssample.R
@@ -46,10 +48,10 @@ class CreateEnumerationTeamFragment : Fragment(), OnTouchListener
     private lateinit var mapView: View
     private lateinit var config: Config
     private lateinit var enumArea: EnumArea
+    private lateinit var defaultColorList : ColorStateList
     private lateinit var sharedViewModel : ConfigurationViewModel
     private var _binding: FragmentCreateEnumerationTeamBinding? = null
     private val binding get() = _binding!!
-    private var createMode = false
     private var fingerPolyline: Any? = null
     private val locationUuids = ArrayList<String>()
     private val polyLinePoints = ArrayList<Point>()
@@ -112,13 +114,17 @@ class CreateEnumerationTeamFragment : Fragment(), OnTouchListener
 
         binding.mapOverlayView.visibility = View.GONE
 
+        binding.drawPolygonButton.backgroundTintList?.let {
+            defaultColorList = it
+        }
+
         binding.drawPolygonButton.setOnClickListener {
             if (currentTapType != TapType.None)
             {
                 currentTapType = TapType.None
                 binding.mapOverlayView.visibility = View.GONE
-                binding.drawPolygonButton.setBackgroundResource( R.drawable.draw )
-                binding.tapPolygonButton.setBackgroundResource( R.drawable.add_location_blue )
+                binding.drawPolygonButton.setBackgroundTintList(defaultColorList);
+                binding.tapPolygonButton.setBackgroundTintList(defaultColorList);
 
                 refreshMap()
             }
@@ -134,43 +140,68 @@ class CreateEnumerationTeamFragment : Fragment(), OnTouchListener
                 polyLinePoints.clear()
                 currentTapType = TapType.DrawBoundary
                 binding.mapOverlayView.visibility = View.VISIBLE
-                binding.drawPolygonButton.setBackgroundResource( R.drawable.save_blue )
+                binding.drawPolygonButton.setBackgroundTintList( ColorStateList.valueOf(resources.getColor(android.R.color.holo_red_light)));
 
                 Toast.makeText(requireActivity().applicationContext, resources.getString(R.string.draw_boundary), Toast.LENGTH_SHORT).show()
             }
         }
 
         binding.tapPolygonButton.setOnClickListener {
-            if (currentTapType != TapType.None)
+            if (currentTapType == TapType.TapBoundary)
             {
                 currentTapType = TapType.None
                 binding.mapOverlayView.visibility = View.GONE
-                binding.drawPolygonButton.setBackgroundResource( R.drawable.draw )
-                binding.tapPolygonButton.setBackgroundResource( R.drawable.add_location_blue )
+                binding.tapPolygonButton.setBackgroundTintList(defaultColorList);
+            }
+            else if (currentTapType != TapType.None)
+            {
+                currentTapType = TapType.None
+                binding.mapOverlayView.visibility = View.GONE
+                binding.drawPolygonButton.setBackgroundTintList(defaultColorList);
+                binding.tapPolygonButton.setBackgroundTintList(defaultColorList);
 
                 refreshMap()
-
-                if (polyLinePoints.size >  2)
-                {
-                    createIntersectionPolygon()
-                }
             }
             else
             {
-                refreshMap()
-
                 intersectionPolygon?.let {
                     MapManager.instance().removePolygon( mapView, it )
+                    polyLinePoints.clear()
                     intersectionPolygon = null
+                    refreshMap()
                 }
 
-                polyLinePoints.clear()
                 currentTapType = TapType.TapBoundary
                 binding.mapOverlayView.visibility = View.VISIBLE
-                binding.tapPolygonButton.setBackgroundResource( R.drawable.save_blue )
+                binding.tapPolygonButton.setBackgroundTintList( ColorStateList.valueOf(resources.getColor(android.R.color.holo_red_light)));
 
-                Toast.makeText(requireActivity().applicationContext, resources.getString(R.string.tap_boundary), Toast.LENGTH_SHORT).show()
+                if (polyLinePoints.isEmpty())
+                {
+                    Toast.makeText(requireActivity().applicationContext, resources.getString(R.string.tap_boundary), Toast.LENGTH_SHORT).show()
+                }
             }
+        }
+
+        binding.savePolygonButton.setOnClickListener {
+            validPolygon?.let {
+                MapManager.instance().removePolygon( mapView, it )
+                validPolygon = null
+            }
+
+            refreshMap()
+            createIntersectionPolygon()
+            polyLinePoints.clear()
+        }
+
+        binding.deleteButton.setOnClickListener {
+            validPolygon?.let {
+                MapManager.instance().removePolygon( mapView, it )
+                validPolygon = null
+            }
+
+            binding.savePolygonButton.visibility = View.GONE
+            polyLinePoints.clear()
+            refreshMap()
         }
 
         binding.cancelButton.setOnClickListener {
@@ -178,6 +209,12 @@ class CreateEnumerationTeamFragment : Fragment(), OnTouchListener
         }
 
         binding.saveButton.setOnClickListener {
+            if (validPolygon != null)
+            {
+                Toast.makeText(requireActivity().applicationContext, "Please save or delete your newly created polygon first.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
             if (binding.teamNameEditText.text.toString().length == 0)
             {
                 Toast.makeText(requireActivity().applicationContext, resources.getString(R.string.team_name_message), Toast.LENGTH_SHORT).show()
@@ -313,6 +350,27 @@ class CreateEnumerationTeamFragment : Fragment(), OnTouchListener
         return false
     }
 
+    var validPolygon: Any? = null
+
+    fun createTempPolygon( points: ArrayList<Point> ) : Any?
+    {
+        if (GeoUtils.isValidPolygon( points ))
+        {
+            validPolygon?.let {
+                MapManager.instance().removePolygon( mapView,it )
+                validPolygon = null
+            }
+
+            val pointList = ArrayList<ArrayList<com.mapbox.geojson.Point>>()
+
+            pointList.add( points )
+
+            return MapManager.instance().createPolygon( mapView, pointList, Color.BLACK, 0, Color.BLACK )
+        }
+
+        return null
+    }
+
     override fun onTouch(p0: View?, p1: MotionEvent?): Boolean
     {
         try
@@ -325,8 +383,38 @@ class CreateEnumerationTeamFragment : Fragment(), OnTouchListener
                 {
                     if (p1.action == MotionEvent.ACTION_UP)
                     {
-                        polyLinePoints.add( point )
-                        MapManager.instance().createMarker(requireActivity(), mapView, point, R.drawable.location_blue, "" )
+                        currentTapType = TapType.None
+                        binding.mapOverlayView.visibility = View.GONE
+                        binding.tapPolygonButton.setBackgroundTintList(defaultColorList);
+
+                        if (polyLinePoints.count() < 2)
+                        {
+                            polyLinePoints.add( point )
+                            MapManager.instance().createMarker(requireActivity(), mapView, point, R.drawable.location_blue, "" )
+                        }
+                        else
+                        {
+                            binding.savePolygonButton.visibility = View.VISIBLE
+
+                            val points = ArrayList<com.mapbox.geojson.Point>()
+                            points.addAll(polyLinePoints )
+                            points.add( point )
+                            points.add( points.first())
+
+                            val polygon = createTempPolygon( points )
+
+                            if (polygon == null)
+                            {
+                                Toast.makeText(requireActivity().applicationContext, "Invalid polygon. Please drop markers in clockwise order.", Toast.LENGTH_SHORT).show()
+                            }
+                            else
+                            {
+                                validPolygon = polygon
+                                MapManager.instance().createMarker(requireActivity(), mapView, point, R.drawable.location_blue, "" )
+
+                                polyLinePoints.add( point )
+                            }
+                        }
 
                         p0?.performClick()
                     }
@@ -337,7 +425,7 @@ class CreateEnumerationTeamFragment : Fragment(), OnTouchListener
                     {
                         currentTapType = TapType.None
                         binding.mapOverlayView.visibility = View.GONE
-                        binding.drawPolygonButton.setBackgroundResource( R.drawable.draw )
+                        binding.drawPolygonButton.setBackgroundTintList(defaultColorList);
 
                         fingerPolyline?.let {
                             MapManager.instance().removePolyline( mapView, it )
