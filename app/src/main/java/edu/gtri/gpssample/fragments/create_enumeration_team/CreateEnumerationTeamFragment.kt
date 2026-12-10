@@ -183,20 +183,32 @@ class CreateEnumerationTeamFragment : Fragment(), OnTouchListener
         }
 
         binding.savePolygonButton.setOnClickListener {
-            validPolygon?.let {
-                MapManager.instance().removePolygon( mapView, it )
-                validPolygon = null
+            tempPolygon?.let {
+                val points = ArrayList<com.mapbox.geojson.Point>()
+                points.addAll(polyLinePoints )
+                points.add( points.first())
+
+                if (GeoUtils.isValidPolygon( points ))
+                {
+                    MapManager.instance().removePolygon( mapView, it )
+                    tempPolygon = null
+                    refreshMap()
+                    polyLinePoints.add( polyLinePoints.first())
+                    createIntersectionPolygon()
+                    polyLinePoints.clear()
+                }
+                else
+                {
+                    Toast.makeText(requireActivity().applicationContext, "Invalid polygon. Please drop markers in clockwise order.", Toast.LENGTH_SHORT).show()
+                }
             }
 
-            refreshMap()
-            createIntersectionPolygon()
-            polyLinePoints.clear()
         }
 
         binding.deleteButton.setOnClickListener {
-            validPolygon?.let {
+            tempPolygon?.let {
                 MapManager.instance().removePolygon( mapView, it )
-                validPolygon = null
+                tempPolygon = null
             }
 
             binding.savePolygonButton.visibility = View.GONE
@@ -209,7 +221,7 @@ class CreateEnumerationTeamFragment : Fragment(), OnTouchListener
         }
 
         binding.saveButton.setOnClickListener {
-            if (validPolygon != null)
+            if (tempPolygon != null)
             {
                 Toast.makeText(requireActivity().applicationContext, "Please save or delete your newly created polygon first.", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
@@ -350,25 +362,20 @@ class CreateEnumerationTeamFragment : Fragment(), OnTouchListener
         return false
     }
 
-    var validPolygon: Any? = null
+    var tempPolygon: Any? = null
 
     fun createTempPolygon( points: ArrayList<Point> ) : Any?
     {
-        if (GeoUtils.isValidPolygon( points ))
-        {
-            validPolygon?.let {
-                MapManager.instance().removePolygon( mapView,it )
-                validPolygon = null
-            }
-
-            val pointList = ArrayList<ArrayList<com.mapbox.geojson.Point>>()
-
-            pointList.add( points )
-
-            return MapManager.instance().createPolygon( mapView, pointList, Color.BLACK, 0, Color.BLACK )
+        tempPolygon?.let {
+            MapManager.instance().removePolygon( mapView,it )
+            tempPolygon = null
         }
 
-        return null
+        val pointList = ArrayList<ArrayList<com.mapbox.geojson.Point>>()
+
+        pointList.add( points )
+
+        return MapManager.instance().createPolygon( mapView, pointList, Color.BLACK, 0, Color.BLACK )
     }
 
     override fun onTouch(p0: View?, p1: MotionEvent?): Boolean
@@ -401,19 +408,11 @@ class CreateEnumerationTeamFragment : Fragment(), OnTouchListener
                             points.add( point )
                             points.add( points.first())
 
-                            val polygon = createTempPolygon( points )
+                            tempPolygon = createTempPolygon( points )
 
-                            if (polygon == null)
-                            {
-                                Toast.makeText(requireActivity().applicationContext, "Invalid polygon. Please drop markers in clockwise order.", Toast.LENGTH_SHORT).show()
-                            }
-                            else
-                            {
-                                validPolygon = polygon
-                                MapManager.instance().createMarker(requireActivity(), mapView, point, R.drawable.location_blue, "" )
+                            MapManager.instance().createMarker(requireActivity(), mapView, point, R.drawable.location_blue, "" )
 
-                                polyLinePoints.add( point )
-                            }
+                            polyLinePoints.add( point )
                         }
 
                         p0?.performClick()
