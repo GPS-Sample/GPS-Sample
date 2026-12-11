@@ -219,8 +219,8 @@ class CreateOsmEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapMa
 
         binding.deleteButton.setOnClickListener {
             composableConfirmationDialogHost.show(
-                title = resources.getString(R.string.delete_all_enumeration_areas_message),
-                message = "",
+                title = resources.getString(R.string.please_confirm),
+                message = resources.getString(R.string.delete_all_enumeration_areas_message),
                 leftButtonText = resources.getString(R.string.no),
                 rightButtonText = resources.getString(R.string.yes),
                 destructive = true

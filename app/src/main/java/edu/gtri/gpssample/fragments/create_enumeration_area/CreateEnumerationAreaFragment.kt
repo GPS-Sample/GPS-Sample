@@ -261,8 +261,8 @@ class CreateEnumerationAreaFragment : Fragment(),
 
         binding.deleteButton.setOnClickListener {
             composableConfirmationDialogHost.show(
-                title = resources.getString(R.string.delete_all_enumeration_areas_message),
-                message = "",
+                title = resources.getString(R.string.please_confirm),
+                message = resources.getString(R.string.delete_all_enumeration_areas_message),
                 leftButtonText = resources.getString(R.string.no),
                 rightButtonText = resources.getString(R.string.yes),
                 destructive = true
@@ -1034,8 +1034,8 @@ class CreateEnumerationAreaFragment : Fragment(),
     fun presentMBTilesDialog()
     {
         composableConfirmationDialogHost.show(
-            title = resources.getString(R.string.attach_mbtiles_question),
-            message = "",
+            title = resources.getString(R.string.please_confirm),
+            message = resources.getString(R.string.attach_mbtiles_question),
             leftButtonText = resources.getString(R.string.no),
             rightButtonText = resources.getString(R.string.yes),
             destructive = false
