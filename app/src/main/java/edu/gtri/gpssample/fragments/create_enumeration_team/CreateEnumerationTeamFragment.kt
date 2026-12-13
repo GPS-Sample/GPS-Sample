@@ -24,7 +24,6 @@ import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
-import com.google.android.material.snackbar.Snackbar
 import com.mapbox.geojson.Point
 import com.mapbox.maps.Style
 import edu.gtri.gpssample.R
@@ -56,6 +55,7 @@ class CreateEnumerationTeamFragment : Fragment(), OnTouchListener
     private val locationUuids = ArrayList<String>()
     private val polyLinePoints = ArrayList<Point>()
     private var intersectionPolygon: Any? = null
+    var tempPolygon: Any? = null
 
     enum class TapType {
         None,
@@ -199,7 +199,7 @@ class CreateEnumerationTeamFragment : Fragment(), OnTouchListener
                 }
                 else
                 {
-                    Toast.makeText(requireActivity().applicationContext, "Invalid polygon. Please drop markers in clockwise order.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(requireActivity().applicationContext, resources.getString(R.string.invalid_polygon), Toast.LENGTH_SHORT).show()
                 }
             }
 
@@ -211,6 +211,7 @@ class CreateEnumerationTeamFragment : Fragment(), OnTouchListener
                 tempPolygon = null
             }
 
+            binding.deleteButton.visibility = View.GONE
             binding.savePolygonButton.visibility = View.GONE
             polyLinePoints.clear()
             refreshMap()
@@ -223,7 +224,7 @@ class CreateEnumerationTeamFragment : Fragment(), OnTouchListener
         binding.saveButton.setOnClickListener {
             if (tempPolygon != null)
             {
-                Toast.makeText(requireActivity().applicationContext, "Please save or delete your newly created polygon first.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(requireActivity().applicationContext, resources.getString(R.string.delete_polygon), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
 
@@ -362,8 +363,6 @@ class CreateEnumerationTeamFragment : Fragment(), OnTouchListener
         return false
     }
 
-    var tempPolygon: Any? = null
-
     fun createTempPolygon( points: ArrayList<Point> ) : Any?
     {
         tempPolygon?.let {
@@ -392,6 +391,7 @@ class CreateEnumerationTeamFragment : Fragment(), OnTouchListener
                     {
                         currentTapType = TapType.None
                         binding.mapOverlayView.visibility = View.GONE
+                        binding.deleteButton.visibility = View.VISIBLE
                         binding.tapPolygonButton.setBackgroundTintList(defaultColorList);
 
                         if (polyLinePoints.count() < 2)

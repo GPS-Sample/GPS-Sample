@@ -580,6 +580,8 @@
     <string name="archives">Archives</string>
     <string name="archive_options">What would you like to do with this configuration?</string>
     <string name="deleting_configuration">Deleting Configuration...</string>
+    <string name="invalid_polygon">Invalid polygon. Please drop markers in clockwise order.</string>
+    <string name="delete_polygon">Please save or delete your newly created polygon.</string>
 
     <string-array name="collection_apps">
         <item>"ODK Collect"</item>
