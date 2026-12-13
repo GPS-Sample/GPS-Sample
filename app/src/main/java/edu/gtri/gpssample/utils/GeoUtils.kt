@@ -193,6 +193,13 @@ object GeoUtils {
         return points
     }
 
+    fun isValidPolygon( points: ArrayList<Point> ) : Boolean
+    {
+        val coordinates = GeoUtils.ArrayListOfPointToArrayListOfCoordinate( points ).toTypedArray()
+
+        return GeometryFactory().createPolygon(coordinates ).isValid()
+    }
+
     fun createValidPolygon( coordinates: Array<Coordinate> ) : Polygon?
     {
         val polygon = GeometryFactory().createPolygon( coordinates )

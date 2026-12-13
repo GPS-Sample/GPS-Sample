@@ -126,6 +126,26 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:background="@drawable/add_location_blue" />
+
+            <Button
+                android:id="@+id/save_polygon_button"
+                android:visibility="gone"
+                android:layout_width="50dp"
+                android:layout_height="50dp"
+                android:layout_margin="5dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:background="@drawable/save_blue" />
+
+            <Button
+                android:id="@+id/delete_button"
+                android:visibility="gone"
+                android:layout_width="50dp"
+                android:layout_height="50dp"
+                android:layout_margin="5dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:background="@drawable/delete_blue" />
         </LinearLayout>
 
         <View

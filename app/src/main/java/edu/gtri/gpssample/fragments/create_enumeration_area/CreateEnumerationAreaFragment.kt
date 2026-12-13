@@ -973,7 +973,7 @@ class CreateEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapManag
         }
 
         composableConfirmationDialogHost.show(
-            title = "",
+            title = resources.getString(R.string.please_confirm),
             message = resources.getString(R.string.attach_mbtiles_question),
             leftButtonText = resources.getString(R.string.no),
             rightButtonText = resources.getString(R.string.yes),

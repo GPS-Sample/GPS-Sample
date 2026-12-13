@@ -163,7 +163,7 @@ class ManageEnumerationTeamsFragment : Fragment()
     private fun shouldDeleteTeam(enumerationTeam: EnumerationTeam)
     {
         composableConfirmationDialogHost.show(
-            title = resources.getString(R.string.delete_team_message),
+            title = resources.getString(R.string.please_confirm),
             message = resources.getString(R.string.delete_team_message),
             leftButtonText = resources.getString(R.string.no),
             rightButtonText = resources.getString(R.string.yes),
