@@ -198,7 +198,8 @@ class CreateEnumerationAreaFragment : Fragment(), View.OnTouchListener, MapManag
         MapManager.instance().selectMap( requireActivity(), config, binding.osmMapView, binding.mapboxMapView, binding.northUpImageView, null ) { mapView ->
             this.mapView = mapView
 
-            MapManager.instance().enableLocationUpdates( requireActivity(), mapView )
+            MapManager.instance().showLocation( requireActivity(), mapView )
+
             binding.osmLabel.visibility = if (mapView is org.osmdroid.views.MapView) View.VISIBLE else View.GONE
 
             if (config.enumAreas.isNotEmpty())

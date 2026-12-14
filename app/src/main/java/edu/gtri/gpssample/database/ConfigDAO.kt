@@ -205,6 +205,7 @@ class ConfigDAO(private var dao: DAO)
         {
             config = buildConfig( cursor )
             config.studies = DAO.studyDAO.getStudies( config )
+            config.enumAreas = DAO.enumAreaDAO.getEnumAreas( config )
             config.landmarks = DAO.locationDAO.getLandmarks( config )
         }
 

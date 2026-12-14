@@ -371,6 +371,22 @@ class MapManager
         )
     }
 
+    fun showLocation( activity: Activity, mapView: View )
+    {
+        if (mapView is org.osmdroid.views.MapView)
+        {
+            enableOsmMapLocationUpdates( activity, mapView )
+        }
+        else if (mapView is com.mapbox.maps.MapView)
+        {
+            mapView.location.apply {
+                locationPuck = createDefault2DPuck(withBearing = true)
+                puckBearingEnabled = true
+                enabled = true
+            }
+        }
+    }
+
     fun enableLocationUpdates( activity: Activity, mapView: View )
     {
         if (mapView is org.osmdroid.views.MapView)

@@ -157,12 +157,13 @@ class WalkEnumerationAreaFragment : Fragment(), View.OnTouchListener
         MapManager.instance().selectMap( requireActivity(), config, binding.osmMapView, binding.mapboxMapView, binding.northUpImageView, null ) { mapView ->
             this.mapView = mapView
 
-            MapManager.instance().enableLocationUpdates( requireActivity(), mapView )
+            MapManager.instance().showLocation( requireActivity(), mapView )
+
             binding.osmLabel.visibility = if (mapView is org.osmdroid.views.MapView) View.VISIBLE else View.GONE
 
             if (config.enumAreas.isNotEmpty())
             {
-//                binding.centerOnLocationButton.setBackgroundTintList(defaultColorList);
+                binding.centerOnLocationButton.setBackgroundTintList(defaultColorList);
                 MapManager.instance().centerMap( config.enumAreas[0], mapView )
             }
             else
@@ -179,11 +180,6 @@ class WalkEnumerationAreaFragment : Fragment(), View.OnTouchListener
                         }
                     }
                 }
-//                MapManager.instance().startCenteringOnLocation( activity!!, mapView )
-//                binding.centerOnLocationButton.setBackgroundTintList(ColorStateList.valueOf(resources.getColor(android.R.color.holo_red_light)));
-//                sharedViewModel.currentZoomLevel?.value?.let { currentZoomLevel ->
-//                    MapManager.instance().setZoomLevel( mapView, currentZoomLevel )
-//                }
             }
 
             refreshMap()
