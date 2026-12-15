@@ -35,6 +35,7 @@ import edu.gtri.gpssample.database.DAO.Companion.COLUMN_ENUMERATION_ITEM_REPLACE
 import edu.gtri.gpssample.database.DAO.Companion.COLUMN_ENUMERATION_ITEM_REVIEW_STATUS
 import edu.gtri.gpssample.database.DAO.Companion.COLUMN_ENUMERATION_ITEM_SAMPLING_STATE
 import edu.gtri.gpssample.database.DAO.Companion.COLUMN_ENUMERATION_ITEM_REPLACEMENT_REASON
+import edu.gtri.gpssample.database.DAO.Companion.COLUMN_ENUMERATION_ITEM_SAMPLE_INDEX
 import edu.gtri.gpssample.database.DAO.Companion.COLUMN_ENUMERATION_ITEM_SUBSET_SAMPLING_STATE
 import edu.gtri.gpssample.database.DAO.Companion.COLUMN_ENUMERATION_ITEM_SUB_ADDRESS
 import edu.gtri.gpssample.database.DAO.Companion.COLUMN_LOCATION_UUID
@@ -71,6 +72,7 @@ class EnumerationItemDAO(private var dao: DAO)
         values.put( DAO.COLUMN_VERSION, enumerationItem.version )
         values.put( DAO.COLUMN_LOCATION_UUID, locationUuid)
         values.put( DAO.COLUMN_ENUMERATION_ITEM_SUB_ADDRESS, enumerationItem.subAddress )
+        values.put( DAO.COLUMN_ENUMERATION_ITEM_SAMPLE_INDEX, enumerationItem.sampleIndex )
         values.put( DAO.COLUMN_ENUMERATION_ITEM_ENUMERATOR_NAME, enumerationItem.enumeratorName )
         values.put( DAO.COLUMN_ENUMERATION_ITEM_ENUMERATION_STATE, enumerationItem.enumerationState.format )
         values.put( DAO.COLUMN_ENUMERATION_ITEM_ENUMERATION_DATE, enumerationItem.enumerationDate )
@@ -101,6 +103,7 @@ class EnumerationItemDAO(private var dao: DAO)
         val version = cursor.getString(cursor.getColumnIndex(DAO.COLUMN_VERSION))
         val locationUuid = cursor.getString(cursor.getColumnIndex(DAO.COLUMN_LOCATION_UUID))
         val subAddress = cursor.getString(cursor.getColumnIndex(DAO.COLUMN_ENUMERATION_ITEM_SUB_ADDRESS))
+        val sampleIndex = cursor.getInt(cursor.getColumnIndex(DAO.COLUMN_ENUMERATION_ITEM_SAMPLE_INDEX))
         val enumeratorName = cursor.getString(cursor.getColumnIndex(DAO.COLUMN_ENUMERATION_ITEM_ENUMERATOR_NAME))
         val enumerationState = EnumerationState.valueOf(cursor.getString(cursor.getColumnIndex(DAO.COLUMN_ENUMERATION_ITEM_ENUMERATION_STATE)))
         val enumerationDate = cursor.getLong(cursor.getColumnIndex(DAO.COLUMN_ENUMERATION_ITEM_ENUMERATION_DATE))
@@ -132,6 +135,7 @@ class EnumerationItemDAO(private var dao: DAO)
             "",
             true,
             subAddress,
+            sampleIndex,
             enumeratorName,
             enumerationState,
             enumerationDate,
@@ -222,6 +226,7 @@ class EnumerationItemDAO(private var dao: DAO)
             ColumnBinding<EnumerationItem>(COLUMN_VERSION,"TEXT",EnumerationItem::version ),
             ColumnBinding<EnumerationItem>(COLUMN_LOCATION_UUID,"TEXT",EnumerationItem::locationUuid ),
             ColumnBinding<EnumerationItem>(COLUMN_ENUMERATION_ITEM_SUB_ADDRESS,"TEXT",EnumerationItem::subAddress ),
+            ColumnBinding<EnumerationItem>(COLUMN_ENUMERATION_ITEM_SAMPLE_INDEX,"INTEGER",EnumerationItem::sampleIndex ),
             ColumnBinding<EnumerationItem>(COLUMN_ENUMERATION_ITEM_ENUMERATOR_NAME,"TEXT",EnumerationItem::enumeratorName ),
             ColumnBinding<EnumerationItem>(COLUMN_ENUMERATION_ITEM_ENUMERATION_STATE,"TEXT",EnumerationItem::enumerationState ),
             ColumnBinding<EnumerationItem>(COLUMN_ENUMERATION_ITEM_ENUMERATION_DATE,"INTEGER",EnumerationItem::enumerationDate ),

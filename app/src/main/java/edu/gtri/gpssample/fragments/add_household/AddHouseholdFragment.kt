@@ -406,6 +406,7 @@ class AddHouseholdFragment : Fragment()
         }
 
         binding.subaddressEditText.setText( enumerationItem.subAddress )
+        binding.sampleIndexEditText.setText( enumerationItem.sampleIndex.toString())
         binding.latitudeEditText.setText( String.format( "%.6f", location.latitude ))
         binding.longitudeEditText.setText( String.format( "%.6f", location.longitude ))
 

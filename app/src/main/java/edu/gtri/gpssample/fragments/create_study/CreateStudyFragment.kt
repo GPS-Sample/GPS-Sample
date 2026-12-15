@@ -135,6 +135,7 @@ class CreateStudyFragment : Fragment()
                 SamplingMethod.SimpleRandom -> {
                     binding.sampleSizeTextView.text = resources.getString(R.string.simple_random_sampling_label)
                 }
+                SamplingMethod.Systematic,
                 SamplingMethod.Cluster,
                 SamplingMethod.Structure -> {
                     binding.sampleSizeTextView.text = resources.getString(R.string.cluster_sampling_label)

@@ -48,9 +48,10 @@ class CreateStudyModel
 
                     0 -> MainApplication.getContext().getString(R.string.cluster_sampling)
                     1 -> MainApplication.getContext().getString(R.string.simple_random)
-                    2 -> MainApplication.getContext().getString(R.string.strata_exclusive)
-                    3 -> MainApplication.getContext().getString(R.string.weighted_sampling)
-                    4 -> MainApplication.getContext().getString(R.string.structure)
+                    2 -> MainApplication.getContext().getString(R.string.systematic_sampling)
+                    3 -> MainApplication.getContext().getString(R.string.strata_exclusive)
+                    4 -> MainApplication.getContext().getString(R.string.weighted_sampling)
+                    5 -> MainApplication.getContext().getString(R.string.structure)
                     else -> String()
                 }
             }
@@ -205,10 +206,9 @@ class CreateStudyModel
 
                 when(study.samplingMethod)
                 {
-                    SamplingMethod.SimpleRandom -> {
-                        sampleTypesVisibility.set(true)
-                    }
-                    SamplingMethod.Cluster -> {
+                    SamplingMethod.SimpleRandom,
+                    SamplingMethod.Cluster,
+                    SamplingMethod.Systematic -> {
                         sampleTypesVisibility.set(true)
                     }
                     SamplingMethod.Strata -> {

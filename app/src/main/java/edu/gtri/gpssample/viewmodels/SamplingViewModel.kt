@@ -365,6 +365,11 @@ class SamplingViewModel : ViewModel()
                 {
                     performStrataSampling()
                 }
+
+                SamplingMethod.Systematic ->
+                {
+                    performSystematicSampling()
+                }
                 else -> {}
             }
         }
@@ -477,10 +482,37 @@ class SamplingViewModel : ViewModel()
                 }
                 else -> {}
             }
+        }
 
-            validSamples.shuffled()
-                .take(sampleSize )
-                .forEach { it.samplingState = SamplingState.Sampled }
+        currentStudy?.value?.let { study ->
+            if (study.samplingMethod == SamplingMethod.Systematic)
+            {
+                val samplingInterval = validSamples.count() / sampleSize
+
+                Log.d( "xxx", "n = $samplingInterval")
+
+                if (samplingInterval > 0)
+                {
+                    val startIndex = (0 until samplingInterval).random()
+
+                    Log.d( "xxx", "start = $startIndex")
+
+                    validSamples.forEachIndexed { index, enumerationItem ->
+                        enumerationItem.sampleIndex = index + 1
+
+                        if (index >= startIndex && (index - startIndex) % samplingInterval == 0)
+                        {
+                            enumerationItem.samplingState = SamplingState.Sampled
+                        }
+                    }
+                }
+            }
+            else
+            {
+                validSamples.shuffled()
+                    .take(sampleSize )
+                    .forEach { it.samplingState = SamplingState.Sampled }
+            }
         }
 
         return sampleSize
@@ -605,6 +637,63 @@ class SamplingViewModel : ViewModel()
         }
 
         return sampleSize
+    }
+
+    fun performSystematicSampling()
+    {
+        currentEnumArea?.value?.let { enumArea ->
+
+            _currentSampledItemsForSampling.clear()
+
+            for (enumerationTeam in enumArea.enumerationTeams)
+            {
+                val locations = ArrayList<Location>()
+
+                for (locationUuid in enumerationTeam.locationUuids)
+                {
+                    enumArea.locations.find { it.uuid == locationUuid } ?.let { location ->
+                        locations.add( location )
+                    }
+                }
+
+                val enumerationItems = ArrayList<EnumerationItem>()
+
+                for (location in locations)
+                {
+                    if (!location.isLandmark && location.enumerationItems.isNotEmpty())
+                    {
+                        for (enumerationItem in location.enumerationItems)
+                        {
+                            if(enumerationItem.reviewStatus != ReviewStatus.Exclude)
+                            {
+                                enumerationItems.add( enumerationItem )
+                            }
+                        }
+                    }
+                }
+
+                enumerationItems.sortBy { it.enumerationDate }
+
+                _currentSampledItemsForSampling.addAll(enumerationItems )
+            }
+
+            currentStudy?.value?.let { study ->
+                var numSamples = study.sampleSize
+
+                numSamples = performSimpleRandomSampling(numSamples, study.sampleType )
+
+                val numSubsetSamples = performSimpleRandomSamplingForSubset(study.subsetSampleSize, study.subsetSampleType )
+
+                if (numSamples + numSubsetSamples > 0)
+                {
+                    _sampleState.value = SampleState.SampleGenerated
+                }
+                else
+                {
+                    _sampleState.value = SampleState.NoEligibleSamples
+                }
+            }
+        }
     }
 
     fun performClusterSampling()

@@ -14,6 +14,7 @@ enum class SamplingMethod(val format : String) {
     None("None"),
     SimpleRandom("Simple Random Sampling"),
     Cluster("Cluster Sampling"),
+    Systematic("Systematic Sampling"),
     SelfWeighted("Self Weighted Sampling"),
     Strata("Strata: Mutually Exclusive"),
     Structure("Structure Based Sampling"),
@@ -21,14 +22,15 @@ enum class SamplingMethod(val format : String) {
 
 object SamplingMethodConverter
 {
-    val array : Array<String> = Array(5 ){ i ->
+    val array : Array<String> = Array(6 ){ i ->
         when(i)
         {
             0 -> SamplingMethod.Cluster.format
             1 -> SamplingMethod.SimpleRandom.format
-            2 -> SamplingMethod.Strata.format
-            3 -> SamplingMethod.SelfWeighted.format
-            4 -> SamplingMethod.Structure.format
+            2 -> SamplingMethod.Systematic.format
+            3 -> SamplingMethod.Strata.format
+            4 -> SamplingMethod.SelfWeighted.format
+            5 -> SamplingMethod.Structure.format
             else -> String()
         }
     }
@@ -40,9 +42,10 @@ object SamplingMethodConverter
             SamplingMethod.None         -> 0
             SamplingMethod.SimpleRandom -> 1
             SamplingMethod.Cluster      -> 2
-            SamplingMethod.SelfWeighted -> 3
-            SamplingMethod.Strata       -> 4
-            SamplingMethod.Structure    -> 5
+            SamplingMethod.Systematic   -> 3
+            SamplingMethod.SelfWeighted -> 4
+            SamplingMethod.Strata       -> 5
+            SamplingMethod.Structure    -> 6
         }
     }
 
@@ -53,9 +56,10 @@ object SamplingMethodConverter
             0 -> SamplingMethod.None
             1 -> SamplingMethod.SimpleRandom
             2 -> SamplingMethod.Cluster
-            3 -> SamplingMethod.SelfWeighted
-            4 -> SamplingMethod.Strata
-            5 -> SamplingMethod.Structure
+            3 -> SamplingMethod.Systematic
+            4 -> SamplingMethod.SelfWeighted
+            5 -> SamplingMethod.Strata
+            6 -> SamplingMethod.Structure
             else -> SamplingMethod.None
         }
     }
@@ -66,9 +70,10 @@ object SamplingMethodConverter
         {
             0 -> SamplingMethod.Cluster
             1 -> SamplingMethod.SimpleRandom
-            2 -> SamplingMethod.Strata
-            3 -> SamplingMethod.SelfWeighted
-            4 -> SamplingMethod.Structure
+            2 -> SamplingMethod.Systematic
+            3 -> SamplingMethod.Strata
+            4 -> SamplingMethod.SelfWeighted
+            5 -> SamplingMethod.Structure
             else -> SamplingMethod.None
         }
     }
@@ -79,9 +84,10 @@ object SamplingMethodConverter
         {
             SamplingMethod.Cluster      -> 0
             SamplingMethod.SimpleRandom -> 1
-            SamplingMethod.Strata       -> 2
-            SamplingMethod.SelfWeighted -> 3
-            SamplingMethod.Structure    -> 4
+            SamplingMethod.Systematic   -> 2
+            SamplingMethod.Strata       -> 3
+            SamplingMethod.SelfWeighted -> 4
+            SamplingMethod.Structure    -> 5
             else -> 0
         }
     }

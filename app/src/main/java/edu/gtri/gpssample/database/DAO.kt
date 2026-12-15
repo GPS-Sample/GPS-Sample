@@ -589,6 +589,7 @@ class DAO(private var context: Context, name: String?, factory: SQLiteDatabase.C
                 db.execSQL("ALTER TABLE $TABLE_ENUMERATION_ITEM ADD COLUMN $COLUMN_ENUMERATION_ITEM_REPLACED_BY TEXT DEFAULT ''")
                 db.execSQL("ALTER TABLE $TABLE_ENUMERATION_ITEM ADD COLUMN $COLUMN_ENUMERATION_ITEM_REPLACEMENT_FOR TEXT DEFAULT ''")
                 db.execSQL("ALTER TABLE $TABLE_ENUMERATION_ITEM ADD COLUMN $COLUMN_ENUMERATION_ITEM_REPLACEMENT_REASON TEXT DEFAULT ''")
+                db.execSQL("ALTER TABLE $TABLE_ENUMERATION_ITEM ADD COLUMN $COLUMN_ENUMERATION_ITEM_SAMPLE_INDEX INTEGER DEFAULT 0")
 
                 // Update dbVersion in Config
                 val newDbVersion = 326
@@ -1084,6 +1085,7 @@ class DAO(private var context: Context, name: String?, factory: SQLiteDatabase.C
         // EnumerationItem Table
         const val TABLE_ENUMERATION_ITEM = "enumeration_item"
         const val COLUMN_ENUMERATION_ITEM_SUB_ADDRESS = "enumeration_item_sub_address"
+        const val COLUMN_ENUMERATION_ITEM_SAMPLE_INDEX = "enumeration_item_sample_index"
         const val COLUMN_ENUMERATION_ITEM_ENUMERATOR_NAME = "enumeration_item_enumerator_name"
         const val COLUMN_ENUMERATION_ITEM_ENUMERATION_STATE = "enumeration_item_enumeration_state"
         const val COLUMN_ENUMERATION_ITEM_ENUMERATION_DATE = "enumeration_item_enumeration_date"

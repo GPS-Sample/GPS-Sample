@@ -14,7 +14,6 @@ import edu.gtri.gpssample.constants.ReviewStatus
 import edu.gtri.gpssample.constants.SamplingState
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.util.*
@@ -29,6 +28,7 @@ data class EnumerationItem(
     var distanceUnits: String,  // not stored in DB!
     var isVisible : Boolean,    // not stored in DB!
     var subAddress : String,
+    var sampleIndex : Int,
     var enumeratorName : String,
     var enumerationState : EnumerationState,
     var enumerationDate: Long,
@@ -61,6 +61,7 @@ data class EnumerationItem(
         "",
         true,
         "",
+        0,
         "",
         EnumerationState.Undefined,
         0,

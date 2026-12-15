@@ -585,6 +585,8 @@
     <string name="guided">Guided</string>
     <string name="invalid_polygon">Invalid polygon. Please drop markers in clockwise order.</string>
     <string name="delete_polygon">Please save or delete your newly created polygon.</string>
+    <string name="systematic_sampling">Systematic Sampling</string>
+    <string name="sample_index">Sample Index</string>
 
     <string-array name="collection_apps">
         <item>"ODK Collect"</item>
@@ -594,6 +596,7 @@
     <string-array name="sampling_methods">
         <item>"Simple Random Sampling"</item>
         <item>"Cluster Sampling"</item>
+        <item>"Systematic Sampling"</item>
         <item>"Subsets: May Overlap"</item>
         <item>"Stratified Sampling"</item>
         <item>"Self Weighted Sampling"</item>

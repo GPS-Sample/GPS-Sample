@@ -216,6 +216,7 @@ class CreateSampleFragment : Fragment()
         {
             SamplingMethod.SimpleRandom-> binding.titleTextView.text = resources.getString(R.string.simple_random)
             SamplingMethod.Cluster -> binding.titleTextView.text = resources.getString(R.string.cluster_sampling)
+            SamplingMethod.Systematic -> binding.titleTextView.text = resources.getString(R.string.systematic_sampling)
             SamplingMethod.SelfWeighted -> binding.titleTextView.text = resources.getString(R.string.weighted_sampling)
             SamplingMethod.Strata -> binding.titleTextView.text = resources.getString(R.string.strata_exclusive)
             SamplingMethod.Structure -> binding.titleTextView.text = resources.getString(R.string.structure)
