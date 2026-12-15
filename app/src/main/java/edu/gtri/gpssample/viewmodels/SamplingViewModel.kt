@@ -341,8 +341,8 @@ class SamplingViewModel : ViewModel()
                         }
                     }
 
-                    val numSamples = performSimpleRandomSampling( study.sampleSize, study.sampleType )
-                    val numSubsetSamples = performSimpleRandomSamplingForSubset( study.subsetSampleSize, study.subsetSampleType )
+                    val numSamples = drawSample( study.sampleSize, study.sampleType )
+                    val numSubsetSamples = drawSubsetSample( study.subsetSampleSize, study.subsetSampleType )
 
                     if (numSamples + numSubsetSamples > 0)
                     {
@@ -375,7 +375,7 @@ class SamplingViewModel : ViewModel()
         }
     }
 
-    fun performSimpleRandomSampling( studySampleSize: Int, studySampleType: SampleType, isPrimarySample: Boolean = true ) : Int
+    fun drawSample( studySampleSize: Int, studySampleType: SampleType, isPrimarySample: Boolean = true ) : Int
     {
         var sampleSize = 0
         val validSamples : ArrayList<EnumerationItem> = ArrayList()
@@ -489,13 +489,9 @@ class SamplingViewModel : ViewModel()
             {
                 val samplingInterval = validSamples.count() / sampleSize
 
-                Log.d( "xxx", "n = $samplingInterval")
-
                 if (samplingInterval > 0)
                 {
                     val startIndex = (0 until samplingInterval).random()
-
-                    Log.d( "xxx", "start = $startIndex")
 
                     validSamples.forEachIndexed { index, enumerationItem ->
                         enumerationItem.sampleIndex = index + 1
@@ -518,7 +514,7 @@ class SamplingViewModel : ViewModel()
         return sampleSize
     }
 
-    fun performSimpleRandomSamplingForSubset( studySampleSize: Int, studySampleType: SampleType, isPrimarySample: Boolean = true ) : Int
+    fun drawSubsetSample( studySampleSize: Int, studySampleType: SampleType, isPrimarySample: Boolean = true ) : Int
     {
         var sampleSize = 0
         val validSamples : ArrayList<EnumerationItem> = ArrayList()
@@ -680,9 +676,9 @@ class SamplingViewModel : ViewModel()
             currentStudy?.value?.let { study ->
                 var numSamples = study.sampleSize
 
-                numSamples = performSimpleRandomSampling(numSamples, study.sampleType )
+                numSamples = drawSample(numSamples, study.sampleType )
 
-                val numSubsetSamples = performSimpleRandomSamplingForSubset(study.subsetSampleSize, study.subsetSampleType )
+                val numSubsetSamples = drawSubsetSample(study.subsetSampleSize, study.subsetSampleType )
 
                 if (numSamples + numSubsetSamples > 0)
                 {
@@ -719,9 +715,9 @@ class SamplingViewModel : ViewModel()
             currentStudy?.value?.let { study ->
                 var numSamples = study.sampleSize + study.maxReplacements
 
-                numSamples = performSimpleRandomSampling( numSamples, study.sampleType )
+                numSamples = drawSample( numSamples, study.sampleType )
 
-                val numSubsetSamples = performSimpleRandomSamplingForSubset( study.subsetSampleSize, study.subsetSampleType )
+                val numSubsetSamples = drawSubsetSample( study.subsetSampleSize, study.subsetSampleType )
 
                 if (numSamples + numSubsetSamples > 0)
                 {
@@ -764,8 +760,8 @@ class SamplingViewModel : ViewModel()
             else
             {
                 currentStudy?.value?.let { study ->
-                    val numSamples = performSimpleRandomSampling(strata.sampleSize, strata.sampleType )
-                    val numSubsetSamples = performSimpleRandomSamplingForSubset( study.subsetSampleSize, study.subsetSampleType )
+                    val numSamples = drawSample(strata.sampleSize, strata.sampleType )
+                    val numSubsetSamples = drawSubsetSample( study.subsetSampleSize, study.subsetSampleType )
 
                     if (numSamples + numSubsetSamples > 0)
                     {
