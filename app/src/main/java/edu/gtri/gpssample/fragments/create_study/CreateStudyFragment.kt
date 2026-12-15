@@ -130,14 +130,20 @@ class CreateStudyFragment : Fragment()
         }
 
         sharedViewModel.createStudyModel.samplingMethod.observe( viewLifecycleOwner, androidx.lifecycle.Observer { samplingMethod ->
+            binding.samplingTypeSpinner.isEnabled = true
             when(study.samplingMethod)
             {
                 SamplingMethod.SimpleRandom -> {
                     binding.sampleSizeTextView.text = resources.getString(R.string.simple_random_sampling_label)
                 }
-                SamplingMethod.Systematic,
                 SamplingMethod.Cluster,
                 SamplingMethod.Structure -> {
+                    binding.sampleSizeTextView.text = resources.getString(R.string.cluster_sampling_label)
+                }
+                SamplingMethod.Systematic -> {
+                    study.sampleType = SampleType.NumberHouseholds
+                    binding.samplingTypeSpinner.setSelection(0)
+                    binding.samplingTypeSpinner.isEnabled = false
                     binding.sampleSizeTextView.text = resources.getString(R.string.cluster_sampling_label)
                 }
                 else -> {

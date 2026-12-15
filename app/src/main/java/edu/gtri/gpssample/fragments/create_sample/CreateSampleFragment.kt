@@ -61,8 +61,6 @@ import edu.gtri.gpssample.constants.DistanceFormat
 import edu.gtri.gpssample.constants.MapEngine
 import edu.gtri.gpssample.constants.ReviewStatus
 import edu.gtri.gpssample.fragments.perform_enumeration.LocationService
-import edu.gtri.gpssample.fragments.perform_enumeration.PerformEnumerationAdapter
-import edu.gtri.gpssample.fragments.perform_enumeration.PerformEnumerationFragment.BreadcrumbRecordingState
 import edu.gtri.gpssample.fragments.perform_sample.CreateSampleAdapter
 import edu.gtri.gpssample.ui.compose.ComposableConfirmationDialogHost
 import edu.gtri.gpssample.ui.compose.ComposableInputDialogHost
@@ -447,30 +445,43 @@ class CreateSampleFragment : Fragment()
         }
 
         binding.generateSampleButton.setOnClickListener {
-            if (study.samplingMethod == SamplingMethod.SelfWeighted)
-            {
-                composableInputDialogHost.show(
-                    title = null,
-                    description = resources.getString(R.string.enter_the_sample_weight),
-                    text = "",
-                    keyboardType = KeyboardType.Number,
-                    onResult = { text ->
-                        text.toIntOrNull()?.let { sampleSize ->
-                            if (sampleSize > 0)
-                            {
-                                study.sampleSize = sampleSize
-                                enumArea.sampleSize = sampleSize
-                                binding.progressOverlayView.visibility = View.VISIBLE
-                                samplingViewModel.beginSampling()
+
+
+            composableConfirmationDialogHost.show(
+                title = resources.getString(R.string.please_confirm),
+                message = resources.getString(R.string.generate_sample_warning),
+                leftButtonText = resources.getString(R.string.no),
+                rightButtonText = resources.getString(R.string.yes),
+                destructive = true,
+            ) { selection ->
+                if (selection == resources.getString(R.string.yes ))
+                {
+                    if (study.samplingMethod == SamplingMethod.SelfWeighted)
+                    {
+                        composableInputDialogHost.show(
+                            title = null,
+                            description = resources.getString(R.string.enter_the_sample_weight),
+                            text = study.sampleSize.toString(),
+                            keyboardType = KeyboardType.Number,
+                            onResult = { text ->
+                                text.toIntOrNull()?.let { sampleSize ->
+                                    if (sampleSize > 0)
+                                    {
+                                        study.sampleSize = sampleSize
+                                        enumArea.sampleSize = sampleSize
+                                        binding.progressOverlayView.visibility = View.VISIBLE
+                                        samplingViewModel.beginSampling()
+                                    }
+                                }
                             }
-                        }
+                        )
                     }
-                )
-            }
-            else
-            {
-                binding.progressOverlayView.visibility = View.VISIBLE
-                samplingViewModel.beginSampling()
+                    else
+                    {
+                        binding.progressOverlayView.visibility = View.VISIBLE
+                        samplingViewModel.beginSampling()
+                    }
+                }
             }
         }
 

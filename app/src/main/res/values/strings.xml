@@ -587,6 +587,7 @@
     <string name="delete_polygon">Please save or delete your newly created polygon.</string>
     <string name="systematic_sampling">Systematic Sampling</string>
     <string name="sample_index">Sample Index</string>
+    <string name="generate_sample_warning">The sample can only be generated once. Are you sure you want to generate the sample?</string>
 
     <string-array name="collection_apps">
         <item>"ODK Collect"</item>

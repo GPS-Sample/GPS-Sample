@@ -208,14 +208,12 @@ class CreateStudyModel
                 {
                     SamplingMethod.SimpleRandom,
                     SamplingMethod.Cluster,
+                    SamplingMethod.SelfWeighted,
                     SamplingMethod.Systematic -> {
                         sampleTypesVisibility.set(true)
                     }
                     SamplingMethod.Strata -> {
                         strataVisibility.set( true )
-                    }
-                    SamplingMethod.SelfWeighted -> {
-                        ;
                     }
                     SamplingMethod.Structure -> {
                         structureVisibility.set(true)
