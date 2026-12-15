@@ -24,7 +24,7 @@ class ODKLaunchedActivity : AppCompatActivity()
 
         val app = (this.application as? MainApplication)!!
         val enumAreaName = app.currentEnumerationAreaName.replace(" ", "" ).uppercase()
-        val id = "${app.currentEnumerationItemUUID}:${enumAreaName}:${app.currentSubAddress}"
+        val id = "${app.currentEnumerationItemUUID}:${enumAreaName}:${app.currentSubAddress}:${app.currentSampleIndex}"
 
         val intent = Intent()
         intent.putExtra("value", id )

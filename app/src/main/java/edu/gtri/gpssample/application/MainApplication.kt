@@ -21,12 +21,14 @@ import edu.gtri.gpssample.database.models.User
 class MainApplication : Application()
 {
     val defaultSubAddress = "9999"
+    val defaultSampleIndex = 9999
     val defaultEnumerationAreaName = "9999"
     val defaultEnumerationItemUUID = "999999999999999999999999999999999999"
 
     var user: User? = null
     var currentFragment = ""
     var currentSubAddress = defaultSubAddress
+    var currentSampleIndex = defaultSampleIndex
     var currentEnumerationAreaName = defaultEnumerationAreaName
     var currentEnumerationItemUUID = defaultEnumerationItemUUID
 

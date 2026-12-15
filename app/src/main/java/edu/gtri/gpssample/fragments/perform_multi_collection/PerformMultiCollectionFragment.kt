@@ -197,6 +197,8 @@ class PerformMultiCollectionFragment : Fragment()
             (requireActivity().application as? MainApplication)?.currentEnumerationItemUUID = enumerationItem.uuid
             (requireActivity().application as? MainApplication)?.currentEnumerationAreaName = enumArea.name
             (requireActivity().application as? MainApplication)?.currentSubAddress = enumerationItem.subAddress
+            (requireActivity().application as? MainApplication)?.currentSampleIndex = enumerationItem.sampleIndex
+
             sharedViewModel.currentEnumerationItemUuid = enumerationItem.uuid
 
             val bundle = Bundle()
@@ -249,6 +251,7 @@ class PerformMultiCollectionFragment : Fragment()
             val mainApplication = requireActivity().application as MainApplication
 
             mainApplication.currentSubAddress = mainApplication.defaultSubAddress
+            mainApplication.currentSampleIndex = mainApplication.defaultSampleIndex
             mainApplication.currentEnumerationItemUUID = mainApplication.defaultEnumerationItemUUID
             mainApplication.currentEnumerationAreaName = mainApplication.defaultEnumerationAreaName
 
