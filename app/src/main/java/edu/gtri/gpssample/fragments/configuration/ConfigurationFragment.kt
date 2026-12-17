@@ -180,8 +180,10 @@ class ConfigurationFragment : Fragment(), View.OnTouchListener
 
         binding.exportButton.setOnClickListener {
 
-            val admin = "Administrator or\nSupervisor"
-            val enumerator = "Enumerator or\nData Collector"
+            val connectors = resources.getTextArray( R.array.connectors )
+            val or = connectors[1].toString().lowercase()
+            val admin = resources.getString(R.string.administrator ) + " $or\n" + resources.getString(R.string.supervisor)
+            val enumerator = resources.getString(R.string.enumerator ) + " $or\n" + resources.getString(R.string.data_collector)
 
             composableSelectionDialogHost.show(
                 title = resources.getString(R.string.export_configuration),
