@@ -259,7 +259,6 @@
     <string name="incomplete_enumeration">"Pencacahan Tidak Lengkap"</string>
     <string name="dismiss">"Membubarkan"</string>
     <string name="delete">"Menghapus"</string>
-    <string name="launching_odk_collect_application">"Meluncurkan Aplikasi ODK Collect..."</string>
     <string name="new_location">"Identifikasi Lokasi"</string>
     <string name="delete_configuration">"Impor data akan menggantikan konfigurasi saat ini. Apakah Anda ingin melanjutkan?"</string>
     <string name="total_population">"Jumlah Populasi Total"</string>
@@ -563,6 +562,34 @@
     <string name="create_missing_enumeration_area">"Konfigurasi ini tidak memiliki Area Enumerasi yang terkait dengannya. Apakah Anda ingin membuatnya sekarang?"</string>
     <string name="are_these_locations_hhs">"Apakah lokasi-lokasi ini merupakan rumah tangga?"</string>
     <string name="survey_app_not_found">"Aplikasi survei yang kompatibel tidak ditemukan."</string>
+    <string name="structure">"Pengambilan Sampel Berbasis Struktur"</string>
+    <string name="max_number_of_replacements">"Jumlah maksimum penggantian"</string>
+    <string name="skip_reasons">"Alasan untuk melewati (skip)"</string>
+    <string name="launching_odk_collect_application">"Meluncurkan Aplikasi Survei..."</string>
+    <string name="collection_app_hint">"Pilih aplikasi pengumpulan data yang akan digunakan untuk survei."</string>
+    <string name="min_allowed_date">"Tanggal minimum yang diperbolehkan adalah"</string>
+    <string name="max_allowed_date">"Tanggal maksimum yang diperbolehkan adalah"</string>
+    <string name="min_allowed_value">"Nilai minimum yang diperbolehkan adalah"</string>
+    <string name="max_allowed_value">"Nilai maksimum yang diperbolehkan adalah"</string>
+    <string name="why_invalid">"Anda harus memilih alasan mengapa data tersebut tidak valid"</string>
+    <string name="is_valid_hh">"Apakah ini Rumah Tangga yang valid?"</string>
+    <string name="enter_the_sample_weight">"Masukkan bobot sampel"</string>
+    <string name="select_location_name">"Pilih nama lokasi"</string>
+    <string name="select_destination_role">"Pilih peran tujuan"</string>
+    <string name="archives">"Arsip"</string>
+    <string name="archive_options">"Apa yang ingin Anda lakukan dengan konfigurasi ini?"</string>
+    <string name="deleting_configuration">"Menghapus Konfigurasi..."</string>
+    <string name="start_subaddress">"Mulai Subalamat"</string>
+    <string name="confirm_tosample">"Sampel hanya dapat diambil satu kali. Apakah Anda yakin ingin melakukan pengambilan sampel?"</string>
+    <string name="create_method">"Pilih Metode Pembuatan"</string>
+    <string name="manual">"Manual"</string>
+    <string name="guided">"Dipandu"</string>
+    <string name="invalid_polygon">"Poligon tidak valid. Harap letakkan penanda sesuai urutan searah jarum jam."</string>
+    <string name="delete_polygon">"Harap simpan atau hapus poligon yang baru saja Anda buat."</string>
+    <string name="systematic_sampling">"Pengambilan Sampel Sistematis"</string>
+    <string name="sample_index">"Indeks Sampel"</string>
+    <string name="generate_sample_warning">"Sampel hanya dapat dibuat satu kali. Apakah Anda yakin ingin membuat sampel sekarang?"</string>
+    <string name="administrator">"Administrator"</string>
     <string-array name="forgot_pin_questions">
         <item>"Nama ayah"</item>
         <item>"Nama Ibu"</item>
@@ -599,13 +626,6 @@
         <item>"ATAU"</item>
         <item>"BUKAN"</item>
     </string-array>
-    <string-array name="sampling_methods">
-        <item>"Contoh acak sederhana"</item>
-        <item>"Pengambilan Sampel Klaster"</item>
-        <item>"Subset: Mungkin Tumpang Tindih"</item>
-        <item>"Pengambilan Sampel Berstrata"</item>
-        <item>"Pengambilan Sampel Berbobot Sama"</item>
-    </string-array>
     <string-array name="date_formats">
         <item>"dd/mm/yyyy"</item>
         <item>"mm/dd/yyyy"</item>
@@ -626,5 +646,10 @@
         <item>"Tampilan Default"</item>
         <item>"Hanya Peta"</item>
         <item>"Hanya Daftar"</item>
+    </string-array>
+    <string-array name="collection_apps">
+        <item>"ODK Collect"</item>
+        <item>"Kobo Collect"</item>
+        <item>"ONA"</item>
     </string-array>
 </resources>

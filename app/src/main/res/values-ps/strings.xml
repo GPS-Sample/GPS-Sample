@@ -259,7 +259,6 @@
     <string name="incomplete_enumeration">"ناپوره شمېرنه"</string>
     <string name="dismiss">"رد کول"</string>
     <string name="delete">"ړنګول"</string>
-    <string name="launching_odk_collect_application">"د ODK Collect اپلیکیشن پیلېږي..."</string>
     <string name="new_location">"موقعیت وپیژنئ"</string>
     <string name="delete_configuration">"اوسنۍ تشکیلات به د واردولو له لارې بدل شي.  ایا غواړئ پرمخ لاړ شئ؟"</string>
     <string name="total_population">"د ټول نفوس اندازه"</string>
@@ -563,6 +562,34 @@
     <string name="create_missing_enumeration_area">"دا تشکیلات له ځان سره تړلی شمېرنیه ساحه نه لري. ایا تاسو غواړئ چې همدا اوس یو جوړ کړئ؟"</string>
     <string name="are_these_locations_hhs">"ایا دا ځایونه کورنۍ دي؟"</string>
     <string name="survey_app_not_found">"یو مطابقت لرونکی سروې اپلیکیشن وموندل شو نه."</string>
+    <string name="structure">"د جوړښت پر بنسټ نمونه"</string>
+    <string name="max_number_of_replacements">"د بدلونونو اعظمي شمیر"</string>
+    <string name="skip_reasons">"د پرېښودو دلایل"</string>
+    <string name="launching_odk_collect_application">"د سروې اپلیکیشن پیل کول..."</string>
+    <string name="collection_app_hint">"د سروې لپاره د کارېدونکي راټولولو اپلیکیشن وټاکئ."</string>
+    <string name="min_allowed_date">"لږ تر لږه اجازه شوی نېټه ده"</string>
+    <string name="max_allowed_date">"ډېر تر ډېره اجازه شوی نېټه ده"</string>
+    <string name="min_allowed_value">"لږ تر لږه اجازه شوی ارزښت دی"</string>
+    <string name="max_allowed_value">"ډېر تر ډېره اجازه شوی ارزښت دی"</string>
+    <string name="why_invalid">"تاسو باید وټاکئ چې ولې دا ناسم دی"</string>
+    <string name="is_valid_hh">"ایا دا یو معتبر کورنی اقتصاد دی؟"</string>
+    <string name="enter_the_sample_weight">"د نمونې وزن داخل کړئ"</string>
+    <string name="select_location_name">"د ځای نوم وټاکئ"</string>
+    <string name="select_destination_role">"د منزل رول وټاکئ"</string>
+    <string name="archives">"آرشیفونه"</string>
+    <string name="archive_options">"تاسو غواړئ د دې تشکیلاتو سره څه وکړئ؟"</string>
+    <string name="deleting_configuration">"د تشکیلاتو حذف کول..."</string>
+    <string name="start_subaddress">"د فرعي ادرس پیل"</string>
+    <string name="confirm_tosample">"نموونه یوازې یو ځل اخیستل کیدی شي. ایا تاسو ډاډه یاست چې نمونه اخیستل غواړئ؟"</string>
+    <string name="create_method">"د جوړولو طریقه وټاکئ"</string>
+    <string name="manual">"لاسي"</string>
+    <string name="guided">"لارښود"</string>
+    <string name="invalid_polygon">"غیر معتبره پولیګون. مهرباني وکړئ نښانونه د ساعت په لور ترتیب کې کیږدئ."</string>
+    <string name="delete_polygon">"مهرباني وکړئ خپل نوی جوړ شوی پولیګون خوندي کړئ یا یې حذف کړئ."</string>
+    <string name="systematic_sampling">"سیسټماتیک نمونه"</string>
+    <string name="sample_index">"د نمونې شاخص"</string>
+    <string name="generate_sample_warning">"نمونې یوازې یو ځل جوړیدای شي. ایا تاسو ډاډه یاست چې غواړئ اوس نمونه جوړه کړئ؟"</string>
+    <string name="administrator">"مدیر"</string>
     <string-array name="forgot_pin_questions">
         <item>"د پلار منځنی نوم"</item>
         <item>"د مور تخلص د واده څخه مخکې"</item>
@@ -599,13 +626,6 @@
         <item>"یا"</item>
         <item>"غیر"</item>
     </string-array>
-    <string-array name="sampling_methods">
-        <item>"ساده تصادفي نمونه"</item>
-        <item>"ډله"</item>
-        <item>"فرعي ټولګي: ممکن تداخل ولري"</item>
-        <item>"طبقه بندي شوې نمونه اخیستل"</item>
-        <item>"خپل وزن لرونکی نمونه"</item>
-    </string-array>
     <string-array name="date_formats">
         <item>"ورځ/میاشت/کال"</item>
         <item>"میاشت/ورځ/کال"</item>
@@ -626,5 +646,10 @@
         <item>"اصلي بڼه"</item>
         <item>"یوازې نقشه"</item>
         <item>"یوازې لیست"</item>
+    </string-array>
+    <string-array name="collection_apps">
+        <item>"ODK Collect"</item>
+        <item>"Kobo Collect"</item>
+        <item>"ONA"</item>
     </string-array>
 </resources>

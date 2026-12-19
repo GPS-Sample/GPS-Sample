@@ -562,49 +562,34 @@
     <string name="create_missing_enumeration_area">"This configuration does not have an Enumeration Area associated with it.  Would you like to create one now?"</string>
     <string name="are_these_locations_hhs">"Are these locations households?"</string>
     <string name="survey_app_not_found">"A compatible survey app was not found."</string>
-
     <string name="structure">"Structure Based Sampling"</string>
-    <string name="max_number_of_replacements">Maximum number of replacements</string>
+    <string name="max_number_of_replacements">"Maximum number of replacements"</string>
     <string name="skip_reasons">"Skip Reasons"</string>
     <string name="launching_odk_collect_application">"Launching Survey Application..."</string>
     <string name="collection_app_hint">"Select the collection app that will be used for the survey."</string>
-    <string name="min_allowed_date">The minimum allowed date is</string>
-    <string name="max_allowed_date">The maximum allowed date is</string>
-    <string name="min_allowed_value">The minimum allowed value is</string>
-    <string name="max_allowed_value">The maximum allowed value is</string>
-    <string name="why_invalid">You must select why it is invalid</string>
-    <string name="is_valid_hh">Is this a valid Household?</string>
-    <string name="enter_the_sample_weight">Enter the sample weight</string>
-    <string name="select_location_name">Select the location name</string>
-    <string name="select_destination_role">Select the destination role</string>
-    <string name="archives">Archives</string>
-    <string name="archive_options">What would you like to do with this configuration?</string>
-    <string name="create_method">Select a Creation Method</string>
-    <string name="deleting_configuration">Deleting Configuration...</string>
-    <string name="manual">Manual</string>
-    <string name="guided">Guided</string>
-    <string name="invalid_polygon">Invalid polygon. Please drop markers in clockwise order.</string>
-    <string name="delete_polygon">Please save or delete your newly created polygon.</string>
-    <string name="systematic_sampling">Systematic Sampling</string>
-    <string name="sample_index">Sample Index</string>
-    <string name="generate_sample_warning">The sample can only be generated once. Are you sure you want to generate the sample?</string>
+    <string name="min_allowed_date">"The minimum allowed date is"</string>
+    <string name="max_allowed_date">"The maximum allowed date is"</string>
+    <string name="min_allowed_value">"The minimum allowed value is"</string>
+    <string name="max_allowed_value">"The maximum allowed value is"</string>
+    <string name="why_invalid">"You must select why it is invalid"</string>
+    <string name="is_valid_hh">"Is this a valid Household?"</string>
+    <string name="enter_the_sample_weight">"Enter the sample weight"</string>
+    <string name="select_location_name">"Select the location name"</string>
+    <string name="select_destination_role">"Select the destination role"</string>
+    <string name="archives">"Archives"</string>
+    <string name="archive_options">"What would you like to do with this configuration?"</string>
+    <string name="deleting_configuration">"Deleting Configuration..."</string>
+    <string name="start_subaddress">"Start Subaddress"</string>
+    <string name="confirm_tosample">"The sample can only be drawn once. Are you sure you want to sample?"</string>
+    <string name="create_method">"Select a Creation Method"</string>
+    <string name="manual">"Manual"</string>
+    <string name="guided">"Guided"</string>
+    <string name="invalid_polygon">"Invalid polygon. Please drop markers in clockwise order."</string>
+    <string name="delete_polygon">"Please save or delete your newly created polygon."</string>
+    <string name="systematic_sampling">"Systematic Sampling"</string>
+    <string name="sample_index">"Sample Index"</string>
+    <string name="generate_sample_warning">"The sample can only be generated once. Are you sure you want to generate the sample now?"</string>
     <string name="administrator">"Administrator"</string>
-
-    <string-array name="collection_apps">
-        <item>"ODK Collect"</item>
-        <item>"Kobo Collect"</item>
-    </string-array>
-
-    <string-array name="sampling_methods">
-        <item>"Simple Random Sampling"</item>
-        <item>"Cluster Sampling"</item>
-        <item>"Systematic Sampling"</item>
-        <item>"Subsets: May Overlap"</item>
-        <item>"Stratified Sampling"</item>
-        <item>"Self Weighted Sampling"</item>
-        <item>"Structure Based Sampling"</item>
-    </string-array>
-
     <string-array name="forgot_pin_questions">
         <item>"Father's middle name"</item>
         <item>"Mother's maiden name"</item>
@@ -661,5 +646,10 @@
         <item>"Default view"</item>
         <item>"Map Only"</item>
         <item>"List Only"</item>
+    </string-array>
+    <string-array name="collection_apps">
+        <item>"ODK Collect"</item>
+        <item>"Kobo Collect"</item>
+        <item>"ONA"</item>
     </string-array>
 </resources>

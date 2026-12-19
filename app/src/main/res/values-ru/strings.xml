@@ -259,7 +259,6 @@
     <string name="incomplete_enumeration">"Неполная регистрация"</string>
     <string name="dismiss">"Пропустить"</string>
     <string name="delete">"Удалить"</string>
-    <string name="launching_odk_collect_application">"Запуск приложения ODK Collect..."</string>
     <string name="new_location">"Идентифицировать местоположение"</string>
     <string name="delete_configuration">"Текущая конфигурация будет заменена импортом.  Хотите продолжить?"</string>
     <string name="total_population">"Общий размер популяции"</string>
@@ -563,6 +562,34 @@
     <string name="create_missing_enumeration_area">"С этой конфигурацией не связана ни одна зона переписи. Хотите создать его прямо сейчас?"</string>
     <string name="are_these_locations_hhs">"Являются ли эти точки местоположения домохозяйствами?"</string>
     <string name="survey_app_not_found">"Не удалось найти совместимое приложение для опроса."</string>
+    <string name="structure">"Выборка на основе структуры"</string>
+    <string name="max_number_of_replacements">"Максимальное количество замен"</string>
+    <string name="skip_reasons">"Причины пропуска"</string>
+    <string name="launching_odk_collect_application">"Запуск приложения для опроса..."</string>
+    <string name="collection_app_hint">""Выберите приложение для сбора данных, которое будет использоваться для опроса.""</string>
+    <string name="min_allowed_date">"Минимально допустимая дата:"</string>
+    <string name="max_allowed_date">"Максимально допустимая дата:"</string>
+    <string name="min_allowed_value">"Минимально допустимое значение:"</string>
+    <string name="max_allowed_value">"Максимально допустимое значение:"</string>
+    <string name="why_invalid">"Необходимо выбрать причину недействительности"</string>
+    <string name="is_valid_hh">"Является ли это домохозяйством?"</string>
+    <string name="enter_the_sample_weight">"Введите вес выборки"</string>
+    <string name="select_location_name">"Выберите название местоположения"</string>
+    <string name="select_destination_role">"Выберите роль назначения"</string>
+    <string name="archives">"Архивы"</string>
+    <string name="archive_options">"Что вы хотите сделать с этой конфигурацией?"</string>
+    <string name="deleting_configuration">"Удаление конфигурации..."</string>
+    <string name="start_subaddress">"Начальный субадрес"</string>
+    <string name="confirm_tosample">"Образец можно получить только один раз. Вы действительно хотите получить образец?"</string>
+    <string name="create_method">"Выберите метод создания"</string>
+    <string name="manual">"Вручную"</string>
+    <string name="guided">"С подсказками"</string>
+    <string name="invalid_polygon">""  Недопустимый многоугольник. Пожалуйста, размещайте маркеры по часовой стрелке.""</string>
+    <string name="delete_polygon">"Сохраните или удалите только что созданный многоугольник."</string>
+    <string name="systematic_sampling">"Систематическая выборка"</string>
+    <string name="sample_index">"Индекс выборки"</string>
+    <string name="generate_sample_warning">"Выборку можно сгенерировать только один раз. Вы действительно хотите сгенерировать выборку сейчас?"</string>
+    <string name="administrator">"Администратор"</string>
     <string-array name="forgot_pin_questions">
         <item>"Отчество отца"</item>
         <item>"Девичья фамилия матери"</item>
@@ -599,13 +626,6 @@
         <item>"ИЛИ"</item>
         <item>"НЕ"</item>
     </string-array>
-    <string-array name="sampling_methods">
-        <item>"Простая случайная выборка"</item>
-        <item>"Кластерная выборка"</item>
-        <item>"Подмножества: Могут пересекаться"</item>
-        <item>"Стратифицированная выборка"</item>
-        <item>"Выборка с учетом собственного веса"</item>
-    </string-array>
     <string-array name="date_formats">
         <item>"дд/мм/гггг"</item>
         <item>"мм/дд/гггг"</item>
@@ -626,5 +646,10 @@
         <item>"вид по умолчанию"</item>
         <item>"Только карта"</item>
         <item>"Только список"</item>
+    </string-array>
+    <string-array name="collection_apps">
+        <item>"ODK Collect"</item>
+        <item>"Kobo Collect"</item>
+        <item>"ONA"</item>
     </string-array>
 </resources>

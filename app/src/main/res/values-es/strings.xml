@@ -259,7 +259,6 @@
     <string name="incomplete_enumeration">"Enumeración incompleta"</string>
     <string name="dismiss">"Descartar"</string>
     <string name="delete">"Borrar"</string>
-    <string name="launching_odk_collect_application">"Lanzamiento de la aplicación ODK Collect..."</string>
     <string name="new_location">"Identificar ubicación"</string>
     <string name="delete_configuration">"La configuración actual será reemplazada por la importación.  ¿Desea continuar?"</string>
     <string name="total_population">"Tamaño total de la población"</string>
@@ -563,6 +562,34 @@
     <string name="create_missing_enumeration_area">"Esta configuración no tiene ninguna zona de recuento asociada. ¿Te gustaría crear uno ahora?"</string>
     <string name="are_these_locations_hhs">"¿Son estos lugares hogares?"</string>
     <string name="survey_app_not_found">"No se ha encontrado ninguna aplicación de encuesta compatible."</string>
+    <string name="structure">"Muestreo basado en la estructura"</string>
+    <string name="max_number_of_replacements">"Número máximo de sustituciones"</string>
+    <string name="skip_reasons">"Motivos de exclusión"</string>
+    <string name="launching_odk_collect_application">"Iniciando la aplicación de la encuesta..."</string>
+    <string name="collection_app_hint">"Seleccione la aplicación de recopilación que se utilizará para la encuesta."</string>
+    <string name="min_allowed_date">"La fecha mínima permitida es"</string>
+    <string name="max_allowed_date">"La fecha máxima permitida es"</string>
+    <string name="min_allowed_value">"El valor mínimo permitido es"</string>
+    <string name="max_allowed_value">"El valor máximo permitido es"</string>
+    <string name="why_invalid">"Debe seleccionar el motivo por el que no es válido"</string>
+    <string name="is_valid_hh">"¿Es este un hogar válido?"</string>
+    <string name="enter_the_sample_weight">"Introduzca la ponderación de la muestra"</string>
+    <string name="select_location_name">"Seleccione el nombre de la ubicación"</string>
+    <string name="select_destination_role">"Seleccione la función de destino"</string>
+    <string name="archives">"Archivos"</string>
+    <string name="archive_options">"¿Qué desea hacer con esta configuración?"</string>
+    <string name="deleting_configuration">"Eliminando la configuración..."</string>
+    <string name="start_subaddress">"Subdirección inicial"</string>
+    <string name="confirm_tosample">"La muestra solo se puede extraer una vez. ¿Estás seguro de que quieres extraerla?"</string>
+    <string name="create_method">"Selecciona un método de creación"</string>
+    <string name="manual">"Manual"</string>
+    <string name="guided">"Guiado"</string>
+    <string name="invalid_polygon">"Polígono no válido. Coloca los marcadores en el sentido de las agujas del reloj."</string>
+    <string name="delete_polygon">"Guarda o elimina el polígono que acabas de crear."</string>
+    <string name="systematic_sampling">"Muestreo sistemático"</string>
+    <string name="sample_index">"Índice de muestreo"</string>
+    <string name="generate_sample_warning">"La muestra solo se puede generar una vez. ¿Estás seguro de que quieres generar la muestra ahora?"</string>
+    <string name="administrator">"Administrador"</string>
     <string-array name="forgot_pin_questions">
         <item>"Segundo nombre del padre"</item>
         <item>"Apellido de soltera de la madre"</item>
@@ -599,13 +626,6 @@
         <item>"O"</item>
         <item>"NO"</item>
     </string-array>
-    <string-array name="sampling_methods">
-        <item>"Muestreo aleatorio simple"</item>
-        <item>"Muestreo por conglomerados"</item>
-        <item>"Subconjuntos: pueden superponerse"</item>
-        <item>"Muestreo estratificado"</item>
-        <item>"Muestreo autoponderado"</item>
-    </string-array>
     <string-array name="date_formats">
         <item>"dd/mm/aaaa"</item>
         <item>"mm/dd/aaaa"</item>
@@ -626,5 +646,10 @@
         <item>"Vista Predeterminado"</item>
         <item>"Solo mapa"</item>
         <item>"Solo lista"</item>
+    </string-array>
+    <string-array name="collection_apps">
+        <item>"ODK Collect"</item>
+        <item>"Kobo Collect"</item>
+        <item>"ONA"</item>
     </string-array>
 </resources>

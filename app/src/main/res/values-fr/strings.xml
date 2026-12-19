@@ -259,7 +259,6 @@
     <string name="incomplete_enumeration">"Dénombrement incomplet"</string>
     <string name="dismiss">"Supprimer"</string>
     <string name="delete">"Supprimer"</string>
-    <string name="launching_odk_collect_application">"Lancement de l'application ODK Collect..."</string>
     <string name="new_location">"Identifier le lieu"</string>
     <string name="delete_configuration">"La configuration actuelle sera remplacée par l'importation.  Souhaitez-vous continuer ?"</string>
     <string name="total_population">"Taille totale de la population"</string>
@@ -563,6 +562,34 @@
     <string name="create_missing_enumeration_area">"Aucune zone de recensement n'est associée à cette configuration. Souhaitez-vous en créer un dès maintenant ?"</string>
     <string name="are_these_locations_hhs">"Ces lieux correspondent-ils à des ménages ?"</string>
     <string name="survey_app_not_found">"Aucune application d'enquête compatible n'a été trouvée."</string>
+    <string name="structure">"Échantillonnage basé sur la structure"</string>
+    <string name="max_number_of_replacements">"Nombre maximal de remplacements"</string>
+    <string name="skip_reasons">"Motifs d'exclusion"</string>
+    <string name="launching_odk_collect_application">"Lancement de l'application d'enquête..."</string>
+    <string name="collection_app_hint">"Sélectionnez l'application de collecte qui sera utilisée pour l'enquête."</string>
+    <string name="min_allowed_date">"La date minimale autorisée est"</string>
+    <string name="max_allowed_date">"La date maximale autorisée est"</string>
+    <string name="min_allowed_value">"La valeur minimale autorisée est"</string>
+    <string name="max_allowed_value">"La valeur maximale autorisée est"</string>
+    <string name="why_invalid">"Vous devez sélectionner la raison pour laquelle elle n'est pas valide"</string>
+    <string name="is_valid_hh">"S'agit-il d'un ménage valide ?"</string>
+    <string name="enter_the_sample_weight">"Saisissez la pondération de l'échantillon"</string>
+    <string name="select_location_name">"Sélectionnez le nom du lieu"</string>
+    <string name="select_destination_role">"Sélectionnez le rôle de destination"</string>
+    <string name="archives">"Archives"</string>
+    <string name="archive_options">"Que souhaitez-vous faire avec cette configuration ?"</string>
+    <string name="deleting_configuration">"Suppression de la configuration..."</string>
+    <string name="start_subaddress">"Sous-adresse de départ"</string>
+    <string name="confirm_tosample">"L'échantillon ne peut être prélevé qu'une seule fois. Êtes-vous sûr de vouloir prélever un échantillon ?"</string>
+    <string name="create_method">"Sélectionnez une méthode de création"</string>
+    <string name="manual">"Manuelle"</string>
+    <string name="guided">"Guidée"</string>
+    <string name="invalid_polygon">"Polygone non valide. Veuillez placer les marqueurs dans le sens des aiguilles d'une montre."</string>
+    <string name="delete_polygon">"Veuillez enregistrer ou supprimer votre polygone nouvellement créé."</string>
+    <string name="systematic_sampling">"Échantillonnage systématique"</string>
+    <string name="sample_index">"Index d'échantillonnage"</string>
+    <string name="generate_sample_warning">"L'échantillon ne peut être généré qu'une seule fois. Êtes-vous sûr de vouloir générer l'échantillon maintenant ?"</string>
+    <string name="administrator">"Administrateur"</string>
     <string-array name="forgot_pin_questions">
         <item>"Deuxième prénom de votre père"</item>
         <item>"Nom de jeune fille de votre mère"</item>
@@ -599,13 +626,6 @@
         <item>"OU"</item>
         <item>"PAS"</item>
     </string-array>
-    <string-array name="sampling_methods">
-        <item>"Échantillonnage aléatoire simple"</item>
-        <item>"Échantillonnage en grappes"</item>
-        <item>"Sous-ensembles : peuvent se chevaucher"</item>
-        <item>"Échantillonnage stratifié"</item>
-        <item>"Échantillonnage auto-pondéré"</item>
-    </string-array>
     <string-array name="date_formats">
         <item>"jj/mm/aaaa"</item>
         <item>"mm/jj/aaaa"</item>
@@ -626,5 +646,10 @@
         <item>"Vue par défaut"</item>
         <item>"Carte uniquement"</item>
         <item>"Liste uniquement"</item>
+    </string-array>
+    <string-array name="collection_apps">
+        <item>"ODK Collect"</item>
+        <item>"Kobo Collect"</item>
+        <item>"ONA"</item>
     </string-array>
 </resources>

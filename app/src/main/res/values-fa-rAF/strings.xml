@@ -259,7 +259,6 @@
     <string name="incomplete_enumeration">"سرشماری تکمیل نشده"</string>
     <string name="dismiss">"رد کردن"</string>
     <string name="delete">"حذف"</string>
-    <string name="launching_odk_collect_application">"اجرای برنامه جمع"</string>
     <string name="new_location">"مکان را شناسایی کنید"</string>
     <string name="delete_configuration">"پیکربندی فعلی با واردات جایگزین خواهد شد.  آیا مایل به ادامه هستید؟"</string>
     <string name="total_population">"اندازه کل جمعیت"</string>
@@ -563,6 +562,34 @@
     <string name="create_missing_enumeration_area">"این پیکربندی هیچ ناحیه شمارش مرتبطی ندارد. آیا مایلید همین حالا یکی بسازید؟"</string>
     <string name="are_these_locations_hhs">"آیا این مکان"</string>
     <string name="survey_app_not_found">"اپلیکیشن نظرسنجی سازگار یافت نشد."</string>
+    <string name="structure">"نمونه گیری مبتنی بر ساختار"</string>
+    <string name="max_number_of_replacements">"حداکثر تعداد جایگزین"</string>
+    <string name="skip_reasons">"دلایل رد"</string>
+    <string name="launching_odk_collect_application">"راه"</string>
+    <string name="collection_app_hint">"اپلیکیشن جمع"</string>
+    <string name="min_allowed_date">"حداقل تاریخ مجاز"</string>
+    <string name="max_allowed_date">"حداکثر تاریخ مجاز"</string>
+    <string name="min_allowed_value">"حداقل مقدار مجاز"</string>
+    <string name="max_allowed_value">"حداکثر مقدار مجاز"</string>
+    <string name="why_invalid">"شما باید دلیل نامعتبر بودن را انتخاب کنید"</string>
+    <string name="is_valid_hh">"آیا این یک خانوار معتبر است؟"</string>
+    <string name="enter_the_sample_weight">"وزن نمونه را وارد کنید"</string>
+    <string name="select_location_name">"نام مکان را انتخاب کنید"</string>
+    <string name="select_destination_role">"نقش مقصد را انتخاب کنید"</string>
+    <string name="archives">"آرشیوها"</string>
+    <string name="archive_options">"با این پیکربندی چه کاری می"</string>
+    <string name="deleting_configuration">"پیکربندی در حال حذف است..."</string>
+    <string name="start_subaddress">"شروع زیرآدرس"</string>
+    <string name="confirm_tosample">"نمونه فقط یک بار قابل برداشت است. آیا مطمئن هستید که می"</string>
+    <string name="create_method">"یک روش ایجاد را انتخاب کنید"</string>
+    <string name="manual">"دستی"</string>
+    <string name="guided">"راهنما"</string>
+    <string name="invalid_polygon">"پلی"</string>
+    <string name="delete_polygon">"لطفاً پلی"</string>
+    <string name="systematic_sampling">"نمونه"</string>
+    <string name="sample_index">"شاخص نمونه"</string>
+    <string name="generate_sample_warning">"نمونه فقط یک بار قابل تولید است. آیا مطمئن هستید که می"</string>
+    <string name="administrator">"مدیر"</string>
     <string-array name="forgot_pin_questions">
         <item>"نام میانی پدر"</item>
         <item>"نام خانوادگی مادر پیش از ازدواج"</item>
@@ -599,13 +626,6 @@
         <item>"یا"</item>
         <item>"غیر"</item>
     </string-array>
-    <string-array name="sampling_methods">
-        <item>"نمونه گیری تصادفی ساده"</item>
-        <item>"نمونه گیری خوشه"</item>
-        <item>"زیرمجموعه"</item>
-        <item>"نمونه گیری طبقه بندی شده"</item>
-        <item>"نمونه گیری با وزن خود"</item>
-    </string-array>
     <string-array name="date_formats">
         <item>"روز/ماه/سال"</item>
         <item>"ماه/روز/سال"</item>
@@ -626,5 +646,10 @@
         <item>"نمایش پیش"</item>
         <item>"فقط نقشه"</item>
         <item>"فقط فهرست"</item>
+    </string-array>
+    <string-array name="collection_apps">
+        <item>"ODK Collect"</item>
+        <item>"Kobo Collect"</item>
+        <item>"ONA"</item>
     </string-array>
 </resources>

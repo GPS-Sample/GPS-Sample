@@ -259,7 +259,6 @@
     <string name="incomplete_enumeration">"تعداد غير مكتمل"</string>
     <string name="dismiss">"إغلاق"</string>
     <string name="delete">"حذف"</string>
-    <string name="launching_odk_collect_application">"جاري تشغيل تطبيق ODK Collect..."</string>
     <string name="new_location">"تحديد الموقع"</string>
     <string name="delete_configuration">"سيتم استبدال التكوين المكاني الحالي بالاستيراد.  هل ترغب في المتابعة؟"</string>
     <string name="total_population">"إجمالي حجم السكان"</string>
@@ -563,6 +562,34 @@
     <string name="create_missing_enumeration_area">"لا توجد منطقة تعداد مرتبطة بهذا التكوين المكاني . هل ترغب في إنشاء واحد الآن؟"</string>
     <string name="are_these_locations_hhs">"هل هذه المواقع عبارة عن أسر؟"</string>
     <string name="survey_app_not_found">"لم يتم العثور على تطبيق مسح متوافق."</string>
+    <string name="structure">"الأخذ العشوائي القائم على البنية"</string>
+    <string name="max_number_of_replacements">"الحد الأقصى لعدد عمليات الاستبدال"</string>
+    <string name="skip_reasons">"أسباب التخطي"</string>
+    <string name="launching_odk_collect_application">"جاري تشغيل تطبيق الاستبيان..."</string>
+    <string name="collection_app_hint">"حدد تطبيق جمع البيانات الذي سيُستخدم في الاستطلاع."</string>
+    <string name="min_allowed_date">"التاريخ الأدنى المسموح به هو"</string>
+    <string name="max_allowed_date">"التاريخ الأقصى المسموح به هو"</string>
+    <string name="min_allowed_value">"القيمة الدنيا المسموح بها هي"</string>
+    <string name="max_allowed_value">"القيمة القصوى المسموح بها هي"</string>
+    <string name="why_invalid">"يجب تحديد سبب عدم الصلاحية"</string>
+    <string name="is_valid_hh">"هل هذه أسرة صالحة؟"</string>
+    <string name="enter_the_sample_weight">"أدخل وزن العينة"</string>
+    <string name="select_location_name">"حدد اسم الموقع"</string>
+    <string name="select_destination_role">"حدد دور الوجهة"</string>
+    <string name="archives">"الأرشيف"</string>
+    <string name="archive_options">"ماذا تريد أن تفعل بهذا التكوين؟"</string>
+    <string name="deleting_configuration">"حذف التكوين..."</string>
+    <string name="start_subaddress">"بدء العنوان الفرعي"</string>
+    <string name="confirm_tosample">"لا يمكن أخذ العينة إلا مرة واحدة. هل أنت متأكد من رغبتك في أخذ العينة؟"</string>
+    <string name="create_method">"اختر طريقة الإنشاء"</string>
+    <string name="manual">"يدوي"</string>
+    <string name="guided">"بإرشاد"</string>
+    <string name="invalid_polygon">"مضلع غير صالح. يرجى وضع العلامات في اتجاه عقارب الساعة."</string>
+    <string name="delete_polygon">"يرجى حفظ أو حذف المضلع الذي أنشأته للتو."</string>
+    <string name="systematic_sampling">"العينات المنهجية"</string>
+    <string name="sample_index">"فهرس العينات"</string>
+    <string name="generate_sample_warning">"لا يمكن إنشاء العينة إلا مرة واحدة. هل أنت متأكد من رغبتك في إنشاء العينة الآن؟"</string>
+    <string name="administrator">"المسؤول الإداري"</string>
     <string-array name="forgot_pin_questions">
         <item>"الاسم الأوسط للأب"</item>
         <item>"اسم العائلة للأم"</item>
@@ -599,13 +626,6 @@
         <item>"أو"</item>
         <item>"لا \ ليس"</item>
     </string-array>
-    <string-array name="sampling_methods">
-        <item>"العينة العشوائية البسيطة"</item>
-        <item>"العينة العنقودية"</item>
-        <item>"المجموعات الفرعية: قد تتداخل"</item>
-        <item>"العينة الطبقية"</item>
-        <item>"أخذ العينات ذات الترجيح الذاتي"</item>
-    </string-array>
     <string-array name="date_formats">
         <item>"يوم/شهر/سنة"</item>
         <item>"شهر/يوم/سنة"</item>
@@ -626,5 +646,10 @@
         <item>"العرض الافتراضي"</item>
         <item>"الخريطة فقط"</item>
         <item>"القائمة فقط"</item>
+    </string-array>
+    <string-array name="collection_apps">
+        <item>"ODK Collect"</item>
+        <item>"Kobo Collect"</item>
+        <item>"ONA"</item>
     </string-array>
 </resources>
