@@ -185,30 +185,30 @@ class CreateConfigurationFragment : Fragment()
                 // Note! OnItemSelected fires automatically when the fragment is created
                 sharedViewModel.currentConfiguration?.value?.let { config ->
                     config.mapEngineIndex = position
-                    MapManager.instance().selectMap( requireActivity(), config, binding.osmMapView, binding.mapboxMapView, binding.northUpImageView, null ) { mapView ->
-                        binding.osmLabel.visibility = if (mapView is MapView) View.VISIBLE else View.GONE
-
-                        if (ContextCompat.checkSelfPermission(requireActivity(), Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED)
-                        {
-                            val fusedLocationClient = LocationServices.getFusedLocationProviderClient(requireActivity())
-
-                            fusedLocationClient.lastLocation.addOnSuccessListener { location ->
-                                if (location != null)
-                                {
-                                    val point = Point.fromLngLat( location.longitude, location.latitude )
-                                    MapManager.instance().centerMap( point, mapView )
-                                }
-                            }
-                        }
-                    }
+//                    MapManager.instance().selectMap( requireActivity(), config, binding.osmMapView, binding.mapboxMapView, binding.northUpImageView, null ) { mapView ->
+//                        binding.osmLabel.visibility = if (mapView is MapView) View.VISIBLE else View.GONE
+//
+//                        if (ContextCompat.checkSelfPermission(requireActivity(), Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED)
+//                        {
+//                            val fusedLocationClient = LocationServices.getFusedLocationProviderClient(requireActivity())
+//
+//                            fusedLocationClient.lastLocation.addOnSuccessListener { location ->
+//                                if (location != null)
+//                                {
+//                                    val point = Point.fromLngLat( location.longitude, location.latitude )
+//                                    MapManager.instance().centerMap( point, mapView )
+//                                }
+//                            }
+//                        }
+//                    }
                 }
             }
             override fun onNothingSelected(parent: AdapterView<*>) {}
         }
 
-        binding.mapOverlayView.setOnClickListener {
-            binding.addEnumerationAreaButton.performClick()
-        }
+//        binding.mapOverlayView.setOnClickListener {
+//            binding.addEnumerationAreaButton.performClick()
+//        }
 
         sharedViewModel.currentConfiguration?.value?.let { config ->
             binding.mapEngineSpinner.setSelection(config.mapEngineIndex)

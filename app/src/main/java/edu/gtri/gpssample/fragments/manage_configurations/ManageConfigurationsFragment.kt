@@ -178,20 +178,23 @@ class ManageConfigurationsFragment : Fragment()
                     message = resources.getString(R.string.create_method ),
                     items = listOf(resources.getString(R.string.guided),resources.getString(R.string.manual))
                 ) { selection ->
-                    val bundle = Bundle()
-
-                    if (selection == resources.getString(R.string.guided))
+                    if (selection.isNotEmpty())
                     {
-                        bundle.putBoolean(Keys.kWizardMode.value, true)
-                    }
-                    else
-                    {
-                        bundle.putBoolean(Keys.kWizardMode.value, false)
-                    }
+                        val bundle = Bundle()
 
-                    sharedViewModel.guidanceStep = 0
-                    sharedViewModel.createNewConfiguration()
-                    findNavController().navigate(R.id.action_navigate_to_CreateConfigurationFragment, bundle)
+                        if (selection == resources.getString(R.string.guided))
+                        {
+                            bundle.putBoolean(Keys.kWizardMode.value, true)
+                        }
+                        else
+                        {
+                            bundle.putBoolean(Keys.kWizardMode.value, false)
+                        }
+
+                        sharedViewModel.guidanceStep = 0
+                        sharedViewModel.createNewConfiguration()
+                        findNavController().navigate(R.id.action_navigate_to_CreateConfigurationFragment, bundle)
+                    }
                 }
             }
 

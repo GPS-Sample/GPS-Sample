@@ -454,7 +454,11 @@ class CreateSampleFragment : Fragment()
                 rightButtonText = resources.getString(R.string.yes),
                 destructive = true,
             ) { selection ->
-                if (selection == resources.getString(R.string.yes ))
+                if (selection == resources.getString(R.string.no))
+                {
+                    findNavController().popBackStack()
+                }
+                else if (selection == resources.getString(R.string.yes ))
                 {
                     if (study.samplingMethod == SamplingMethod.SelfWeighted)
                     {

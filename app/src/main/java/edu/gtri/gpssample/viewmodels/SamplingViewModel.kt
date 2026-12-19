@@ -20,7 +20,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.lang.Integer.min
 import java.util.*
+import kotlin.math.ceil
 import kotlin.math.roundToInt
+import kotlin.random.Random
 
 class SamplingViewModel : ViewModel()
 {
@@ -487,18 +489,23 @@ class SamplingViewModel : ViewModel()
         currentStudy?.value?.let { study ->
             if (study.samplingMethod == SamplingMethod.Systematic)
             {
-                val samplingInterval = validSamples.count() / sampleSize
+                val samplingInterval = validSamples.count().toDouble() / sampleSize
 
-                if (samplingInterval > 0)
+                if (sampleSize > 0 && sampleSize <= validSamples.count())
                 {
-                    val startIndex = (0 until samplingInterval).random()
+                    val startValue = Random.nextDouble(0.0, samplingInterval)
 
-                    validSamples.forEachIndexed { index, enumerationItem ->
-                        enumerationItem.sampleIndex = index + 1
+                    var sampleIndex = 1
 
-                        if (index >= startIndex && (index - startIndex) % samplingInterval == 0)
+                    for (sampleNumber in 0 until sampleSize)
+                    {
+                        val samplePosition = startValue + sampleNumber * samplingInterval
+                        val selectedIndex = ceil(samplePosition).toInt()
+
+                        if (selectedIndex in 1..validSamples.size)
                         {
-                            enumerationItem.samplingState = SamplingState.Sampled
+                            validSamples[selectedIndex - 1].sampleIndex = sampleIndex++
+                            validSamples[selectedIndex - 1].samplingState = SamplingState.Sampled
                         }
                     }
                 }
