@@ -100,15 +100,6 @@ class CreateStudyFragment : Fragment()
 
         ArrayAdapter.createFromResource(
             requireActivity(),
-            R.array.sampling_methods,
-            android.R.layout.simple_spinner_item
-        ).also { adapter ->
-            adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-            binding.samplingMethodSpinner.adapter = adapter
-        }
-
-        ArrayAdapter.createFromResource(
-            requireActivity(),
             R.array.collection_apps,
             android.R.layout.simple_spinner_item
         ).also { adapter ->

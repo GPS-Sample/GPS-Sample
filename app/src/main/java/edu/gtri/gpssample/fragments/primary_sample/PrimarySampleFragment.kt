@@ -368,7 +368,7 @@ class PrimarySampleFragment : Fragment() {
                     0 -> "Define Fields"
                     1 -> "Define Rules"
                     2 -> "Define Filters"
-                    3 -> "Save your Field, Rules and Filters"
+                    3 -> "Save your Fields, Rules and Filters"
                     else -> ""
                 },
                 description = when (sharedViewModel.primarySampleGuidanceStep) {
